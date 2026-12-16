@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Official HEARTAPP brand colours -->
+    <color name="heartapp_black">#FF000000</color>
+    <color name="heartapp_gold">#FFFFD700</color>
+    <color name="heartapp_neon_green">#FF39FF14</color>
+    <color name="heartapp_white">#FFFFFFFF</color>
+</resources>
