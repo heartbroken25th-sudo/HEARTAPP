@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.heartapp.messaging.models.AuthResult
 import com.heartapp.messaging.models.LoginRequest
 import com.heartapp.messaging.models.RegisterRequest
+import com.heartapp.messaging.models.UserProfile
 import com.heartapp.messaging.repositories.AuthRepository
+import com.heartapp.messaging.repositories.ProfileRepository
 import com.heartapp.messaging.services.SupabaseClientProvider
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -30,12 +32,14 @@ data class AuthUiState(
     val isLoading: Boolean = true,
     val isSignedIn: Boolean = false,
     val signedInEmail: String? = null,
+    val profile: UserProfile? = null,
     val errorMessage: String? = null,
     val successMessage: String? = null
 )
 
 class AuthViewModel(
-    private val repository: AuthRepository = AuthRepository()
+    private val repository: AuthRepository = AuthRepository(),
+    private val profileRepository: ProfileRepository = ProfileRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthUiState())
@@ -54,6 +58,9 @@ class AuthViewModel(
                 isSignedIn = signedIn,
                 signedInEmail = repository.currentUserEmail()
             )
+            if (signedIn) {
+                loadProfile()
+            }
         }
 
         viewModelScope.launch {
@@ -70,12 +77,14 @@ class AuthViewModel(
                                 ?: repository.currentUserEmail(),
                             errorMessage = null
                         )
+                        loadProfile()
                     }
                     is SessionStatus.NotAuthenticated -> {
                         _uiState.value = _uiState.value.copy(
                             isLoading = false,
                             isSignedIn = false,
-                            signedInEmail = null
+                            signedInEmail = null,
+                            profile = null
                         )
                     }
                     is SessionStatus.RefreshFailure -> {
@@ -87,6 +96,12 @@ class AuthViewModel(
                 }
             }
         }
+    }
+
+    private suspend fun loadProfile() {
+        val userId = SupabaseClientProvider.client.auth.currentUserOrNull()?.id ?: return
+        val profile = profileRepository.getMyProfile(userId)
+        _uiState.value = _uiState.value.copy(profile = profile)
     }
 
     fun onFullNameChange(value: String) {
@@ -204,6 +219,7 @@ class AuthViewModel(
                     signedInEmail = repository.currentUserEmail(),
                     successMessage = result.message
                 )
+                loadProfile()
             }
             is AuthResult.Error -> {
                 _uiState.value = _uiState.value.copy(
@@ -246,6 +262,9 @@ class AuthViewModel(
                     successMessage = result.message,
                     mode = if (signedInNow) state.mode else AuthMode.LOGIN
                 )
+                if (signedInNow) {
+                    loadProfile()
+                }
             }
             is AuthResult.Error -> {
                 _uiState.value = _uiState.value.copy(
@@ -287,6 +306,7 @@ class AuthViewModel(
             _uiState.value = _uiState.value.copy(
                 isSignedIn = false,
                 signedInEmail = null,
+                profile = null,
                 password = "",
                 successMessage = "Signed out"
             )
