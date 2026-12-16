@@ -50,7 +50,8 @@ fun AuthScreen(
     onPhoneChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onSwitchMode: (AuthMode) -> Unit,
-    onSubmit: () -> Unit
+    onSubmit: () -> Unit,
+    onResendVerification: () -> Unit
 ) {
     val backgroundBrush = Brush.verticalGradient(
         colors = listOf(ObsidianBlack, Color(0xFF0A0A0A), ObsidianBlack)
@@ -216,6 +217,12 @@ fun AuthScreen(
                         enabled = !state.isLoading
                     ) {
                         Text("Forgot password?", color = MetallicGold)
+                    }
+                    TextButton(
+                        onClick = onResendVerification,
+                        enabled = !state.isLoading
+                    ) {
+                        Text("Resend verification email", color = Color(0xFFAAAAAA))
                     }
                     TextButton(
                         onClick = { onSwitchMode(AuthMode.REGISTER) },
