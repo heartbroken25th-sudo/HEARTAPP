@@ -77,7 +77,7 @@ class AuthRepository {
     suspend fun resendVerificationEmail(email: String): AuthResult {
         return try {
             auth.resendEmail(
-                type = OtpType.Signup,
+                OtpType.Email.SIGNUP,
                 email = email.trim()
             )
             AuthResult.Success("Verification email sent")
