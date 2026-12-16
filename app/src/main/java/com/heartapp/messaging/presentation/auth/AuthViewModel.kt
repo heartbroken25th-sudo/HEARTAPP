@@ -8,6 +8,7 @@ import com.heartapp.messaging.models.RegisterRequest
 import com.heartapp.messaging.repositories.AuthRepository
 import com.heartapp.messaging.services.SupabaseClientProvider
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,6 +54,38 @@ class AuthViewModel(
                 isSignedIn = signedIn,
                 signedInEmail = repository.currentUserEmail()
             )
+        }
+
+        viewModelScope.launch {
+            repository.sessionStatus.collect { status ->
+                when (status) {
+                    is SessionStatus.Initializing -> {
+                        _uiState.value = _uiState.value.copy(isLoading = true)
+                    }
+                    is SessionStatus.Authenticated -> {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            isSignedIn = true,
+                            signedInEmail = status.session.user?.email
+                                ?: repository.currentUserEmail(),
+                            errorMessage = null
+                        )
+                    }
+                    is SessionStatus.NotAuthenticated -> {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            isSignedIn = false,
+                            signedInEmail = null
+                        )
+                    }
+                    is SessionStatus.RefreshFailure -> {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            errorMessage = "Session expired. Please sign in again."
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -119,6 +152,37 @@ class AuthViewModel(
                 AuthMode.LOGIN -> performLogin(state)
                 AuthMode.REGISTER -> performRegister(state)
                 AuthMode.FORGOT_PASSWORD -> performPasswordReset(state)
+            }
+        }
+    }
+
+    fun resendVerification() {
+        val state = _uiState.value
+        if (state.email.isBlank()) {
+            _uiState.value = state.copy(
+                errorMessage = "Enter your email address first"
+            )
+            return
+        }
+        _uiState.value = state.copy(
+            isLoading = true,
+            errorMessage = null,
+            successMessage = null
+        )
+        viewModelScope.launch {
+            when (val result = repository.resendVerificationEmail(state.email)) {
+                is AuthResult.Success -> {
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        successMessage = result.message
+                    )
+                }
+                is AuthResult.Error -> {
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = result.message
+                    )
+                }
             }
         }
     }
