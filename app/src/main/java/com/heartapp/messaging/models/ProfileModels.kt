@@ -1,0 +1,16 @@
+package com.heartapp.messaging.models
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class UserProfile(
+    val id: String,
+    val username: String,
+    @SerialName("full_name") val fullName: String = "",
+    val about: String = "",
+    @SerialName("avatar_url") val avatarUrl: String? = null,
+    val online: Boolean = false,
+    @SerialName("last_seen") val lastSeen: String? = null,
+    @SerialName("created_at") val createdAt: String? = null
+)
