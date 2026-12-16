@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.heartapp.messaging.models.UserProfile
 import com.heartapp.messaging.presentation.auth.AuthScreen
 import com.heartapp.messaging.presentation.auth.AuthViewModel
 import com.heartapp.messaging.services.SupabaseClientProvider
@@ -67,6 +68,7 @@ private fun HeartAppRoot(viewModel: AuthViewModel = viewModel()) {
         state.isLoading -> SplashLoadingScreen()
         state.isSignedIn -> SignedInScreen(
             email = state.signedInEmail ?: "Signed in",
+            profile = state.profile,
             onSignOut = { viewModel.signOut() }
         )
         else -> AuthScreen(
@@ -111,6 +113,7 @@ private fun SplashLoadingScreen() {
 @Composable
 private fun SignedInScreen(
     email: String,
+    profile: UserProfile?,
     onSignOut: () -> Unit
 ) {
     val backgroundBrush = Brush.verticalGradient(
@@ -141,16 +144,23 @@ private fun SignedInScreen(
                 letterSpacing = 2.sp
             )
             Spacer(modifier = Modifier.height(24.dp))
+
             Text(
-                text = "Signed in as",
-                color = Color(0xFFAAAAAA),
-                fontSize = 14.sp
+                text = profile?.fullName?.ifBlank { "HEARTAPP User" } ?: "HEARTAPP User",
+                color = Color.White,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
             )
             Text(
+                text = "@${profile?.username ?: "loading"}",
+                color = Color(0xFFFFD700),
+                fontSize = 16.sp
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
                 text = email,
-                color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold
+                color = Color(0xFFAAAAAA),
+                fontSize = 14.sp
             )
             Spacer(modifier = Modifier.height(32.dp))
             Button(
