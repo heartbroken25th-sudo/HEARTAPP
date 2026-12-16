@@ -4,6 +4,7 @@ import com.heartapp.messaging.BuildConfig
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.postgrest.Postgrest
 
 object SupabaseClientProvider {
 
@@ -21,6 +22,7 @@ object SupabaseClientProvider {
                 autoLoadFromStorage = true
                 alwaysAutoRefresh = true
             }
+            install(Postgrest)
         }
     }
 }
