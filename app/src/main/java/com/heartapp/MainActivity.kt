@@ -1,5 +1,6 @@
 package com.heartapp.messaging
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -28,13 +29,32 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.heartapp.messaging.presentation.auth.AuthScreen
 import com.heartapp.messaging.presentation.auth.AuthViewModel
+import com.heartapp.messaging.services.SupabaseClientProvider
+import io.github.jan.supabase.auth.handleDeeplinks
 
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleAuthDeepLink(intent)
         setContent {
             HeartAppRoot()
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleAuthDeepLink(intent)
+    }
+
+    private fun handleAuthDeepLink(intent: Intent?) {
+        try {
+            if (intent != null) {
+                SupabaseClientProvider.client.handleDeeplinks(intent)
+            }
+        } catch (_: Exception) {
+            // Ignore if intent is not an auth deep link
         }
     }
 }
@@ -57,7 +77,8 @@ private fun HeartAppRoot(viewModel: AuthViewModel = viewModel()) {
             onPhoneChange = viewModel::onPhoneChange,
             onPasswordChange = viewModel::onPasswordChange,
             onSwitchMode = viewModel::switchMode,
-            onSubmit = viewModel::submit
+            onSubmit = viewModel::submit,
+            onResendVerification = viewModel::resendVerification
         )
     }
 }
