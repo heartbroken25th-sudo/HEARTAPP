@@ -7,10 +7,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -18,64 +25,125 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.heartapp.messaging.presentation.auth.AuthScreen
+import com.heartapp.messaging.presentation.auth.AuthViewModel
 
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            HeartAppWelcome()
+            HeartAppRoot()
         }
     }
 }
 
 @Composable
-private fun HeartAppWelcome() {
+private fun HeartAppRoot(viewModel: AuthViewModel = viewModel()) {
+    val state by viewModel.uiState.collectAsState()
 
-    // Obsidian Black background — subtle vertical gradient so the
-    // welcome screen does not look flat on OLED screens.
-    val backgroundBrush = Brush.verticalGradient(
-        colors = listOf(
-            Color(0xFF000000), // pure obsidian black
-            Color(0xFF0A0A0A), // near black, gives a hint of depth
-            Color(0xFF000000)
+    when {
+        state.isLoading -> SplashLoadingScreen()
+        state.isSignedIn -> SignedInScreen(
+            email = state.signedInEmail ?: "Signed in",
+            onSignOut = { viewModel.signOut() }
         )
-    )
+        else -> AuthScreen(
+            state = state,
+            onFullNameChange = viewModel::onFullNameChange,
+            onUsernameChange = viewModel::onUsernameChange,
+            onEmailChange = viewModel::onEmailChange,
+            onPhoneChange = viewModel::onPhoneChange,
+            onPasswordChange = viewModel::onPasswordChange,
+            onSwitchMode = viewModel::switchMode,
+            onSubmit = viewModel::submit
+        )
+    }
+}
 
+@Composable
+private fun SplashLoadingScreen() {
+    val backgroundBrush = Brush.verticalGradient(
+        colors = listOf(Color(0xFF000000), Color(0xFF0A0A0A), Color(0xFF000000))
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(backgroundBrush),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = "HEARTAPP",
+                color = Color(0xFFFFD700),
+                fontSize = 40.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 6.sp
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            CircularProgressIndicator(color = Color(0xFF39FF14))
+        }
+    }
+}
+
+@Composable
+private fun SignedInScreen(
+    email: String,
+    onSignOut: () -> Unit
+) {
+    val backgroundBrush = Brush.verticalGradient(
+        colors = listOf(Color(0xFF000000), Color(0xFF0A0A0A), Color(0xFF000000))
+    )
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(backgroundBrush)
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Text(
                 text = "HEARTAPP",
-                color = Color(0xFFFFD700), // Metallic Gold
-                fontSize = 44.sp,
+                color = Color(0xFFFFD700),
+                fontSize = 36.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 6.sp
             )
-
             Text(
                 text = "Secure messaging",
-                color = Color(0xFF39FF14), // Neon Green
-                fontSize = 14.sp,
-                letterSpacing = 2.sp,
-                modifier = Modifier.padding(top = 12.dp)
+                color = Color(0xFF39FF14),
+                fontSize = 13.sp,
+                letterSpacing = 2.sp
             )
-
+            Spacer(modifier = Modifier.height(24.dp))
             Text(
-                text = "Welcome",
+                text = "Signed in as",
+                color = Color(0xFFAAAAAA),
+                fontSize = 14.sp
+            )
+            Text(
+                text = email,
                 color = Color.White,
                 fontSize = 18.sp,
-                modifier = Modifier.padding(top = 32.dp)
+                fontWeight = FontWeight.SemiBold
             )
+            Spacer(modifier = Modifier.height(32.dp))
+            Button(
+                onClick = onSignOut,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFFFD700),
+                    contentColor = Color.Black
+                )
+            ) {
+                Text(
+                    text = "SIGN OUT",
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
     }
 }
