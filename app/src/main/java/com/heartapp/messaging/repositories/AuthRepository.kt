@@ -15,6 +15,7 @@ import kotlinx.serialization.json.put
 class AuthRepository {
 
     private val auth get() = SupabaseClientProvider.client.auth
+    private val profileRepository = ProfileRepository()
 
     val sessionStatus: StateFlow<SessionStatus>
         get() = auth.sessionStatus
@@ -26,13 +27,25 @@ class AuthRepository {
         auth.currentSessionOrNull() != null
 
     suspend fun register(request: RegisterRequest): AuthResult {
+        val normalizedUsername = request.username.trim().lowercase()
+
+        if (!normalizedUsername.matches(Regex("^[a-z0-9_]{3,20}$"))) {
+            return AuthResult.Error(
+                "Username must be 3-20 characters: letters, numbers, underscores"
+            )
+        }
+
+        if (!profileRepository.isUsernameAvailable(normalizedUsername)) {
+            return AuthResult.Error("That username is already taken")
+        }
+
         return try {
             auth.signUpWith(Email) {
                 email = request.email.trim()
                 password = request.password
                 data = buildJsonObject {
                     put("full_name", request.fullName.trim())
-                    put("username", request.username.trim())
+                    put("username", normalizedUsername)
                     put("phone", request.phone.trim())
                 }
             }
