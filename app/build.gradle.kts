@@ -3,6 +3,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 android {
@@ -60,8 +61,9 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
 
-    // Supabase Auth SDK + Ktor OkHttp engine
+    // Supabase Auth + Postgrest SDK + Ktor OkHttp engine
     implementation("io.github.jan-tennert.supabase:auth-kt:3.0.3")
+    implementation("io.github.jan-tennert.supabase:postgrest-kt:3.0.3")
     implementation("io.ktor:ktor-client-okhttp:3.0.3")
 
     // Debug-only tooling (Compose Preview)
