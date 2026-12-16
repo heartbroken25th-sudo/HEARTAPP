@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.HEARTAPP" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Black window background so there is no white flash on launch -->
+        <item name="android:windowBackground">@color/heartapp_black</item>
+        <!-- Black status bar and navigation bar to match the splash / welcome screen -->
+        <item name="android:statusBarColor">@color/heartapp_black</item>
+        <item name="android:navigationBarColor">@color/heartapp_black</item>
+    </style>
+</resources>
