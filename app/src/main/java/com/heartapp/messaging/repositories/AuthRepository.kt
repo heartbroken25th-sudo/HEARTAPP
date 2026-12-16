@@ -4,6 +4,7 @@ import com.heartapp.messaging.models.AuthResult
 import com.heartapp.messaging.models.LoginRequest
 import com.heartapp.messaging.models.RegisterRequest
 import com.heartapp.messaging.services.SupabaseClientProvider
+import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -70,6 +71,18 @@ class AuthRepository {
             AuthResult.Success("Password reset email sent")
         } catch (e: Exception) {
             AuthResult.Error(e.message ?: "Could not send reset email")
+        }
+    }
+
+    suspend fun resendVerificationEmail(email: String): AuthResult {
+        return try {
+            auth.resendEmail(
+                type = OtpType.Signup,
+                email = email.trim()
+            )
+            AuthResult.Success("Verification email sent")
+        } catch (e: Exception) {
+            AuthResult.Error(e.message ?: "Could not resend verification email")
         }
     }
 }
