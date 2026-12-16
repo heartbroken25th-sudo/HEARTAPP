@@ -9,12 +9,18 @@ android {
     namespace = "com.heartapp.messaging"
     compileSdk = 34
 
+    val supabaseUrl = System.getenv("SUPABASE_URL") ?: ""
+    val supabaseAnonKey = System.getenv("SUPABASE_ANON_KEY") ?: ""
+
     defaultConfig {
         applicationId = "com.heartapp.messaging"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
         versionName = "1.0.0"
+
+        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
     }
 
     buildTypes {
@@ -34,6 +40,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -51,6 +58,10 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
+
+    // Supabase Auth SDK + Ktor OkHttp engine
+    implementation("io.github.jan-tennert.supabase:auth-kt:3.0.3")
+    implementation("io.ktor:ktor-client-okhttp:3.0.3")
 
     // Debug-only tooling (Compose Preview)
     debugImplementation("androidx.compose.ui:ui-tooling")
