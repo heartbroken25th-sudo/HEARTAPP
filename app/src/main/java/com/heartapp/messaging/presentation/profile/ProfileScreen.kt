@@ -1,5 +1,9 @@
 package com.heartapp.messaging.presentation.profile
 
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -26,11 +32,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 
 private val ObsidianBlack = Color(0xFF000000)
 private val SurfaceBlack = Color(0xFF121212)
@@ -47,9 +57,23 @@ fun ProfileScreen(
     onAboutChange: (String) -> Unit,
     onSave: () -> Unit,
     onResetFields: () -> Unit,
+    onAvatarPicked: (ByteArray, String) -> Unit,
     onSignOut: () -> Unit
 ) {
     var editing by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+
+    val imagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val bytes = readUriBytes(context, uri)
+            val mimeType = context.contentResolver.getType(uri) ?: "image/jpeg"
+            if (bytes != null && bytes.isNotEmpty()) {
+                onAvatarPicked(bytes, mimeType)
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         onLoadProfile()
@@ -100,6 +124,65 @@ fun ProfileScreen(
                 CircularProgressIndicator(color = NeonGreen)
                 Spacer(modifier = Modifier.height(16.dp))
             } else {
+                // Avatar circle
+                Box(
+                    modifier = Modifier
+                        .size(110.dp)
+                        .clip(CircleShape)
+                        .background(SurfaceBlack),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (!state.avatarUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = state.avatarUrl,
+                            contentDescription = "Profile picture",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Text(
+                            text = state.fullName
+                                .trim()
+                                .take(1)
+                                .uppercase()
+                                .ifBlank { "H" },
+                            color = MetallicGold,
+                            fontSize = 42.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    if (state.isUploadingAvatar) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color(0x88000000)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(
+                                color = NeonGreen,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                TextButton(
+                    onClick = { imagePicker.launch("image/*") },
+                    enabled = !state.isUploadingAvatar
+                ) {
+                    Text(
+                        text = if (state.isUploadingAvatar) "UPLOADING..." else "CHANGE PHOTO",
+                        color = NeonGreen,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
                 Text(
                     text = state.email ?: "",
                     color = Color(0xFFAAAAAA),
@@ -223,6 +306,16 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+}
+
+private fun readUriBytes(context: Context, uri: Uri): ByteArray? {
+    return try {
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            stream.readBytes()
+        }
+    } catch (_: Exception) {
+        null
     }
 }
 
