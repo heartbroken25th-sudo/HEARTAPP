@@ -14,3 +14,8 @@ data class UserProfile(
     @SerialName("last_seen") val lastSeen: String? = null,
     @SerialName("created_at") val createdAt: String? = null
 )
+
+sealed class ProfileUpdateResult {
+    data class Success(val profile: UserProfile) : ProfileUpdateResult()
+    data class Error(val message: String) : ProfileUpdateResult()
+}
