@@ -6,6 +6,8 @@ import com.heartapp.messaging.models.AuthResult
 import com.heartapp.messaging.models.LoginRequest
 import com.heartapp.messaging.models.RegisterRequest
 import com.heartapp.messaging.models.UserProfile
+import com.heartapp.messaging.presentation.components.Countries
+import com.heartapp.messaging.presentation.components.Country
 import com.heartapp.messaging.repositories.AuthRepository
 import com.heartapp.messaging.repositories.ProfileRepository
 import com.heartapp.messaging.services.SupabaseClientProvider
@@ -28,6 +30,7 @@ data class AuthUiState(
     val username: String = "",
     val email: String = "",
     val phone: String = "",
+    val phoneCountry: Country = Countries.default,
     val password: String = "",
     val isLoading: Boolean = true,
     val isSignedIn: Boolean = false,
@@ -50,7 +53,6 @@ class AuthViewModel(
             try {
                 SupabaseClientProvider.client.auth.awaitInitialization()
             } catch (_: Exception) {
-                // Ignore initialization errors; user can still log in
             }
             val signedIn = repository.isSignedIn()
             _uiState.value = _uiState.value.copy(
@@ -131,6 +133,14 @@ class AuthViewModel(
     fun onPhoneChange(value: String) {
         _uiState.value = _uiState.value.copy(
             phone = value,
+            errorMessage = null,
+            successMessage = null
+        )
+    }
+
+    fun onPhoneCountryChange(country: Country) {
+        _uiState.value = _uiState.value.copy(
+            phoneCountry = country,
             errorMessage = null,
             successMessage = null
         )
@@ -244,11 +254,13 @@ class AuthViewModel(
             return
         }
 
+        val fullPhone = "${state.phoneCountry.dialCode} ${state.phone.trim()}".trim()
+
         val request = RegisterRequest(
             fullName = state.fullName,
             username = state.username,
             email = state.email,
-            phone = state.phone,
+            phone = fullPhone,
             password = state.password
         )
 
