@@ -4,11 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -34,6 +36,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.heartapp.messaging.presentation.components.Country
+import com.heartapp.messaging.presentation.components.CountryCodeSelector
 
 private val ObsidianBlack = Color(0xFF000000)
 private val SurfaceBlack = Color(0xFF121212)
@@ -48,6 +52,7 @@ fun AuthScreen(
     onUsernameChange: (String) -> Unit,
     onEmailChange: (String) -> Unit,
     onPhoneChange: (String) -> Unit,
+    onPhoneCountryChange: (Country) -> Unit,
     onPasswordChange: (String) -> Unit,
     onSwitchMode: (AuthMode) -> Unit,
     onSubmit: () -> Unit,
@@ -124,12 +129,24 @@ fun AuthScreen(
 
             if (state.mode == AuthMode.REGISTER) {
                 Spacer(modifier = Modifier.height(12.dp))
-                HeartField(
-                    value = state.phone,
-                    onValueChange = onPhoneChange,
-                    label = "Phone number",
-                    keyboardType = KeyboardType.Phone
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CountryCodeSelector(
+                        selectedCountry = state.phoneCountry,
+                        onCountrySelected = onPhoneCountryChange,
+                        modifier = Modifier.width(120.dp)
+                    )
+                    HeartField(
+                        value = state.phone,
+                        onValueChange = onPhoneChange,
+                        label = "Phone number",
+                        keyboardType = KeyboardType.Phone,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             if (state.mode != AuthMode.FORGOT_PASSWORD) {
@@ -267,7 +284,8 @@ private fun HeartField(
     onValueChange: (String) -> Unit,
     label: String,
     keyboardType: KeyboardType = KeyboardType.Text,
-    visualTransformation: VisualTransformation = VisualTransformation.None
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    modifier: Modifier = Modifier
 ) {
     OutlinedTextField(
         value = value,
@@ -276,7 +294,7 @@ private fun HeartField(
         singleLine = true,
         visualTransformation = visualTransformation,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = Color.White,
             unfocusedTextColor = Color.White,
