@@ -3,6 +3,8 @@ package com.heartapp.messaging.presentation.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.heartapp.messaging.models.ProfileUpdateResult
+import com.heartapp.messaging.presentation.components.Countries
+import com.heartapp.messaging.presentation.components.Country
 import com.heartapp.messaging.repositories.ProfileRepository
 import com.heartapp.messaging.services.SupabaseClientProvider
 import io.github.jan.supabase.auth.auth
@@ -20,9 +22,13 @@ data class ProfileUiState(
     val originalFullName: String = "",
     val originalUsername: String = "",
     val originalAbout: String = "",
+    val originalPhone: String = "",
+    val originalPhoneCountry: Country = Countries.default,
     val fullName: String = "",
     val username: String = "",
     val about: String = "",
+    val phone: String = "",
+    val phoneCountry: Country = Countries.default,
     val errorMessage: String? = null,
     val successMessage: String? = null
 )
@@ -48,6 +54,8 @@ class ProfileViewModel(
             val fullName = profile?.fullName ?: ""
             val username = profile?.username ?: ""
             val about = profile?.about ?: ""
+            val fullPhone = profile?.phone ?: ""
+            val (country, localNumber) = Countries.splitFullPhone(fullPhone)
 
             _uiState.value = _uiState.value.copy(
                 isLoading = false,
@@ -55,9 +63,13 @@ class ProfileViewModel(
                 fullName = fullName,
                 username = username,
                 about = about,
+                phone = localNumber,
+                phoneCountry = country,
                 originalFullName = fullName,
                 originalUsername = username,
-                originalAbout = about
+                originalAbout = about,
+                originalPhone = localNumber,
+                originalPhoneCountry = country
             )
         }
     }
@@ -86,12 +98,30 @@ class ProfileViewModel(
         )
     }
 
+    fun onPhoneChange(value: String) {
+        _uiState.value = _uiState.value.copy(
+            phone = value,
+            errorMessage = null,
+            successMessage = null
+        )
+    }
+
+    fun onPhoneCountryChange(country: Country) {
+        _uiState.value = _uiState.value.copy(
+            phoneCountry = country,
+            errorMessage = null,
+            successMessage = null
+        )
+    }
+
     fun resetEditFields() {
         val state = _uiState.value
         _uiState.value = state.copy(
             fullName = state.originalFullName,
             username = state.originalUsername,
             about = state.originalAbout,
+            phone = state.originalPhone,
+            phoneCountry = state.originalPhoneCountry,
             errorMessage = null,
             successMessage = null
         )
@@ -148,6 +178,12 @@ class ProfileViewModel(
         val normalizedFullName = state.fullName.trim()
         val normalizedUsername = state.username.trim().lowercase()
         val normalizedAbout = state.about.trim()
+        val normalizedLocalPhone = state.phone.trim()
+        val fullPhone = if (normalizedLocalPhone.isBlank()) {
+            ""
+        } else {
+            "${state.phoneCountry.dialCode} $normalizedLocalPhone".trim()
+        }
 
         if (normalizedFullName.isBlank()) {
             _uiState.value = state.copy(errorMessage = "Full name is required")
@@ -185,17 +221,23 @@ class ProfileViewModel(
                 userId = user.id,
                 fullName = normalizedFullName,
                 username = normalizedUsername,
-                about = normalizedAbout
+                about = normalizedAbout,
+                phone = fullPhone
             )) {
                 is ProfileUpdateResult.Success -> {
+                    val (savedCountry, savedLocal) = Countries.splitFullPhone(result.profile.phone)
                     _uiState.value = _uiState.value.copy(
                         isSaving = false,
                         fullName = result.profile.fullName,
                         username = result.profile.username,
                         about = result.profile.about,
+                        phone = savedLocal,
+                        phoneCountry = savedCountry,
                         originalFullName = result.profile.fullName,
                         originalUsername = result.profile.username,
                         originalAbout = result.profile.about,
+                        originalPhone = savedLocal,
+                        originalPhoneCountry = savedCountry,
                         successMessage = "Profile updated"
                     )
                 }
