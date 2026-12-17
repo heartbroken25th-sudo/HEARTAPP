@@ -5,14 +5,17 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -38,9 +41,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.heartapp.messaging.presentation.components.Country
+import com.heartapp.messaging.presentation.components.CountryCodeSelector
 
 private val ObsidianBlack = Color(0xFF000000)
 private val SurfaceBlack = Color(0xFF121212)
@@ -55,6 +62,8 @@ fun ProfileScreen(
     onFullNameChange: (String) -> Unit,
     onUsernameChange: (String) -> Unit,
     onAboutChange: (String) -> Unit,
+    onPhoneChange: (String) -> Unit,
+    onPhoneCountryChange: (Country) -> Unit,
     onSave: () -> Unit,
     onResetFields: () -> Unit,
     onAvatarPicked: (ByteArray, String) -> Unit,
@@ -124,7 +133,6 @@ fun ProfileScreen(
                 CircularProgressIndicator(color = NeonGreen)
                 Spacer(modifier = Modifier.height(16.dp))
             } else {
-                // Avatar circle
                 Box(
                     modifier = Modifier
                         .size(110.dp)
@@ -188,6 +196,16 @@ fun ProfileScreen(
                     color = Color(0xFFAAAAAA),
                     fontSize = 13.sp
                 )
+
+                if (state.phone.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "${state.phoneCountry.flag} ${state.phoneCountry.dialCode} ${state.phone}",
+                        color = Color(0xFFCCCCCC),
+                        fontSize = 14.sp
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(16.dp))
 
                 if (!editing) {
@@ -232,6 +250,27 @@ fun ProfileScreen(
                         onValueChange = onUsernameChange,
                         label = "Username"
                     )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CountryCodeSelector(
+                            selectedCountry = state.phoneCountry,
+                            onCountrySelected = onPhoneCountryChange,
+                            modifier = Modifier.width(120.dp)
+                        )
+                        ProfileField(
+                            value = state.phone,
+                            onValueChange = onPhoneChange,
+                            label = "Phone number",
+                            keyboardType = KeyboardType.Phone,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(12.dp))
                     ProfileField(
                         value = state.about,
@@ -323,14 +362,17 @@ private fun readUriBytes(context: Context, uri: Uri): ByteArray? {
 private fun ProfileField(
     value: String,
     onValueChange: (String) -> Unit,
-    label: String
+    label: String,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    modifier: Modifier = Modifier
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
         singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        modifier = modifier.fillMaxWidth(),
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = Color.White,
             unfocusedTextColor = Color.White,
