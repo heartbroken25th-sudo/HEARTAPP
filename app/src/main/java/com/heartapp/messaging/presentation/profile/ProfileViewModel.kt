@@ -1,168 +1,103 @@
-package com.heartapp.messaging.presentation.profile
+package com.heartapp.messaging.repositories
 
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.heartapp.messaging.models.ProfileUpdateResult
-import com.heartapp.messaging.repositories.ProfileRepository
+import com.heartapp.messaging.models.UserProfile
 import com.heartapp.messaging.services.SupabaseClientProvider
-import io.github.jan.supabase.auth.auth
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
+import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.storage.storage
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
-data class ProfileUiState(
-    val isLoading: Boolean = true,
-    val isSaving: Boolean = false,
-    val email: String? = null,
-    val originalFullName: String = "",
-    val originalUsername: String = "",
-    val originalAbout: String = "",
-    val fullName: String = "",
-    val username: String = "",
-    val about: String = "",
-    val errorMessage: String? = null,
-    val successMessage: String? = null
-)
+class ProfileRepository {
 
-class ProfileViewModel(
-    private val profileRepository: ProfileRepository = ProfileRepository()
-) : ViewModel() {
+    private val postgrest get() = SupabaseClientProvider.client.postgrest
+    private val storage get() = SupabaseClientProvider.client.storage
 
-    private val _uiState = MutableStateFlow(ProfileUiState())
-    val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
-
-    fun loadProfile() {
-        val user = SupabaseClientProvider.client.auth.currentUserOrNull() ?: return
-        _uiState.value = _uiState.value.copy(
-            isLoading = true,
-            email = user.email,
-            errorMessage = null,
-            successMessage = null
-        )
-
-        viewModelScope.launch {
-            val profile = profileRepository.getMyProfile(user.id)
-            val fullName = profile?.fullName ?: ""
-            val username = profile?.username ?: ""
-            val about = profile?.about ?: ""
-
-            _uiState.value = _uiState.value.copy(
-                isLoading = false,
-                fullName = fullName,
-                username = username,
-                about = about,
-                originalFullName = fullName,
-                originalUsername = username,
-                originalAbout = about
-            )
-        }
-    }
-
-    fun onFullNameChange(value: String) {
-        _uiState.value = _uiState.value.copy(
-            fullName = value,
-            errorMessage = null,
-            successMessage = null
-        )
-    }
-
-    fun onUsernameChange(value: String) {
-        _uiState.value = _uiState.value.copy(
-            username = value,
-            errorMessage = null,
-            successMessage = null
-        )
-    }
-
-    fun onAboutChange(value: String) {
-        _uiState.value = _uiState.value.copy(
-            about = value,
-            errorMessage = null,
-            successMessage = null
-        )
-    }
-
-    fun resetEditFields() {
-        val state = _uiState.value
-        _uiState.value = state.copy(
-            fullName = state.originalFullName,
-            username = state.originalUsername,
-            about = state.originalAbout,
-            errorMessage = null,
-            successMessage = null
-        )
-    }
-
-    fun saveProfile() {
-        val state = _uiState.value
-        val user = SupabaseClientProvider.client.auth.currentUserOrNull()
-        if (user == null) {
-            _uiState.value = state.copy(errorMessage = "You are not signed in")
-            return
-        }
-
-        val normalizedFullName = state.fullName.trim()
-        val normalizedUsername = state.username.trim().lowercase()
-        val normalizedAbout = state.about.trim()
-
-        if (normalizedFullName.isBlank()) {
-            _uiState.value = state.copy(errorMessage = "Full name is required")
-            return
-        }
-
-        if (!normalizedUsername.matches(Regex("^[a-z0-9_]{3,20}$"))) {
-            _uiState.value = state.copy(
-                errorMessage = "Username must be 3-20 characters: letters, numbers, underscores"
-            )
-            return
-        }
-
-        _uiState.value = state.copy(
-            isSaving = true,
-            errorMessage = null,
-            successMessage = null
-        )
-
-        viewModelScope.launch {
-            val usernameChanged =
-                normalizedUsername != state.originalUsername.trim().lowercase()
-
-            if (usernameChanged) {
-                if (!profileRepository.isUsernameAvailable(normalizedUsername)) {
-                    _uiState.value = _uiState.value.copy(
-                        isSaving = false,
-                        errorMessage = "That username is already taken"
-                    )
-                    return@launch
+    suspend fun isUsernameAvailable(username: String): Boolean {
+        return try {
+            postgrest.rpc(
+                function = "is_username_available",
+                parameters = buildJsonObject {
+                    put("candidate", username.trim().lowercase())
                 }
+            ).decodeAs<Boolean>()
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    suspend fun getMyProfile(userId: String): UserProfile? {
+        return try {
+            postgrest["profiles"]
+                .select {
+                    filter { eq("id", userId) }
+                }
+                .decodeSingleOrNull<UserProfile>()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun updateProfile(
+        userId: String,
+        fullName: String,
+        username: String,
+        about: String
+    ): ProfileUpdateResult {
+        return try {
+            postgrest["profiles"].update(
+                {
+                    set("full_name", fullName.trim())
+                    set("username", username.trim().lowercase())
+                    set("about", about.trim())
+                }
+            ) {
+                filter { eq("id", userId) }
+            }
+            val updated = getMyProfile(userId)
+            if (updated != null) {
+                ProfileUpdateResult.Success(updated)
+            } else {
+                ProfileUpdateResult.Error("Profile updated but could not reload it")
+            }
+        } catch (e: Exception) {
+            ProfileUpdateResult.Error(e.message ?: "Could not update profile")
+        }
+    }
+
+    suspend fun uploadAvatar(
+        userId: String,
+        bytes: ByteArray,
+        extension: String
+    ): ProfileUpdateResult {
+        return try {
+            val bucket = storage.from(SupabaseClientProvider.AVATAR_BUCKET)
+            val path = "$userId/avatar.$extension"
+
+            bucket.upload(
+                path = path,
+                data = bytes,
+                upsert = true
+            )
+
+            val publicUrl = bucket.publicUrl(path)
+
+            postgrest["profiles"].update(
+                {
+                    set("avatar_url", publicUrl)
+                }
+            ) {
+                filter { eq("id", userId) }
             }
 
-            when (val result = profileRepository.updateProfile(
-                userId = user.id,
-                fullName = normalizedFullName,
-                username = normalizedUsername,
-                about = normalizedAbout
-            )) {
-                is ProfileUpdateResult.Success -> {
-                    _uiState.value = _uiState.value.copy(
-                        isSaving = false,
-                        fullName = result.profile.fullName,
-                        username = result.profile.username,
-                        about = result.profile.about,
-                        originalFullName = result.profile.fullName,
-                        originalUsername = result.profile.username,
-                        originalAbout = result.profile.about,
-                        successMessage = "Profile updated"
-                    )
-                }
-                is ProfileUpdateResult.Error -> {
-                    _uiState.value = _uiState.value.copy(
-                        isSaving = false,
-                        errorMessage = result.message
-                    )
-                }
+            val updated = getMyProfile(userId)
+            if (updated != null) {
+                ProfileUpdateResult.Success(updated)
+            } else {
+                ProfileUpdateResult.Error("Avatar uploaded but profile could not be reloaded")
             }
+        } catch (e: Exception) {
+            ProfileUpdateResult.Error(e.message ?: "Could not upload profile picture")
         }
     }
 }
