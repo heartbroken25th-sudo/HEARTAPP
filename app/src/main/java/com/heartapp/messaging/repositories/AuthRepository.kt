@@ -40,7 +40,10 @@ class AuthRepository {
         }
 
         return try {
-            auth.signUpWith(Email) {
+            auth.signUpWith(
+                provider = Email,
+                redirectTo = SupabaseClientProvider.AUTH_REDIRECT_URL
+            ) {
                 email = request.email.trim()
                 password = request.password
                 data = buildJsonObject {
@@ -80,7 +83,10 @@ class AuthRepository {
 
     suspend fun sendPasswordReset(email: String): AuthResult {
         return try {
-            auth.resetPasswordForEmail(email.trim())
+            auth.resetPasswordForEmail(
+                email = email.trim(),
+                redirectTo = SupabaseClientProvider.AUTH_REDIRECT_URL
+            )
             AuthResult.Success("Password reset email sent")
         } catch (e: Exception) {
             AuthResult.Error(e.message ?: "Could not send reset email")
@@ -90,8 +96,9 @@ class AuthRepository {
     suspend fun resendVerificationEmail(email: String): AuthResult {
         return try {
             auth.resendEmail(
-                OtpType.Email.SIGNUP,
-                email = email.trim()
+                type = OtpType.Email.SIGNUP,
+                email = email.trim(),
+                redirectTo = SupabaseClientProvider.AUTH_REDIRECT_URL
             )
             AuthResult.Success("Verification email sent")
         } catch (e: Exception) {
