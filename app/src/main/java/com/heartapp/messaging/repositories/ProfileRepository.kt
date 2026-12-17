@@ -43,7 +43,8 @@ class ProfileRepository {
         userId: String,
         fullName: String,
         username: String,
-        about: String
+        about: String,
+        phone: String
     ): ProfileUpdateResult {
         return try {
             postgrest["profiles"].update(
@@ -51,6 +52,7 @@ class ProfileRepository {
                     set("full_name", fullName.trim())
                     set("username", username.trim().lowercase())
                     set("about", about.trim())
+                    set("phone", phone.trim())
                 }
             ) {
                 filter { eq("id", userId) }
