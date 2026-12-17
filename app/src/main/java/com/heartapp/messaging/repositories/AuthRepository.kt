@@ -42,7 +42,7 @@ class AuthRepository {
         return try {
             auth.signUpWith(
                 provider = Email,
-                redirectTo = SupabaseClientProvider.AUTH_REDIRECT_URL
+                redirectUrl = SupabaseClientProvider.AUTH_REDIRECT_URL
             ) {
                 email = request.email.trim()
                 password = request.password
@@ -85,7 +85,7 @@ class AuthRepository {
         return try {
             auth.resetPasswordForEmail(
                 email = email.trim(),
-                redirectTo = SupabaseClientProvider.AUTH_REDIRECT_URL
+                redirectUrl = SupabaseClientProvider.AUTH_REDIRECT_URL
             )
             AuthResult.Success("Password reset email sent")
         } catch (e: Exception) {
@@ -97,8 +97,7 @@ class AuthRepository {
         return try {
             auth.resendEmail(
                 type = OtpType.Email.SIGNUP,
-                email = email.trim(),
-                redirectTo = SupabaseClientProvider.AUTH_REDIRECT_URL
+                email = email.trim()
             )
             AuthResult.Success("Verification email sent")
         } catch (e: Exception) {
