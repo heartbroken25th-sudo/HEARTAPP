@@ -86,6 +86,7 @@ private fun HeartAppRoot(
             onAboutChange = profileViewModel::onAboutChange,
             onSave = profileViewModel::saveProfile,
             onResetFields = profileViewModel::resetEditFields,
+            onAvatarPicked = profileViewModel::uploadAvatar,
             onSignOut = { authViewModel.signOut() }
         )
         else -> AuthScreen(
