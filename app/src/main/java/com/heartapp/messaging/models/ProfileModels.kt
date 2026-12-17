@@ -9,6 +9,7 @@ data class UserProfile(
     val username: String,
     @SerialName("full_name") val fullName: String = "",
     val about: String = "",
+    val phone: String = "",
     @SerialName("avatar_url") val avatarUrl: String? = null,
     val online: Boolean = false,
     @SerialName("last_seen") val lastSeen: String? = null,
