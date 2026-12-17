@@ -26,12 +26,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.heartapp.messaging.models.UserProfile
 import com.heartapp.messaging.presentation.auth.AuthScreen
 import com.heartapp.messaging.presentation.auth.AuthViewModel
 import com.heartapp.messaging.services.SupabaseClientProvider
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.handleDeeplinks
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -50,12 +53,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleAuthDeepLink(intent: Intent?) {
-        try {
-            if (intent != null) {
+        val data = intent?.data ?: return
+        if (data.scheme != SupabaseClientProvider.AUTH_SCHEME ||
+            data.host != SupabaseClientProvider.AUTH_HOST
+        ) {
+            return
+        }
+
+        lifecycleScope.launch {
+            try {
+                SupabaseClientProvider.client.auth.awaitInitialization()
                 SupabaseClientProvider.client.handleDeeplinks(intent)
+            } catch (_: Exception) {
+                // Ignore if intent is not a valid auth deep link
             }
-        } catch (_: Exception) {
-            // Ignore if intent is not an auth deep link
         }
     }
 }
