@@ -62,7 +62,6 @@ class MainActivity : ComponentActivity() {
                 SupabaseClientProvider.client.auth.awaitInitialization()
                 SupabaseClientProvider.client.handleDeeplinks(intent)
             } catch (_: Exception) {
-                // Ignore if intent is not a valid auth deep link
             }
         }
     }
@@ -84,6 +83,8 @@ private fun HeartAppRoot(
             onFullNameChange = profileViewModel::onFullNameChange,
             onUsernameChange = profileViewModel::onUsernameChange,
             onAboutChange = profileViewModel::onAboutChange,
+            onPhoneChange = profileViewModel::onPhoneChange,
+            onPhoneCountryChange = profileViewModel::onPhoneCountryChange,
             onSave = profileViewModel::saveProfile,
             onResetFields = profileViewModel::resetEditFields,
             onAvatarPicked = profileViewModel::uploadAvatar,
@@ -95,6 +96,7 @@ private fun HeartAppRoot(
             onUsernameChange = authViewModel::onUsernameChange,
             onEmailChange = authViewModel::onEmailChange,
             onPhoneChange = authViewModel::onPhoneChange,
+            onPhoneCountryChange = authViewModel::onPhoneCountryChange,
             onPasswordChange = authViewModel::onPasswordChange,
             onSwitchMode = authViewModel::switchMode,
             onSubmit = authViewModel::submit,
