@@ -6,12 +6,14 @@ import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.FlowType
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.storage.Storage
 
 object SupabaseClientProvider {
 
     const val AUTH_SCHEME = "com.heartapp.messaging"
     const val AUTH_HOST = "auth-callback"
     const val AUTH_REDIRECT_URL = "$AUTH_SCHEME://$AUTH_HOST"
+    const val AVATAR_BUCKET = "avatars"
 
     val client: SupabaseClient by lazy {
         createSupabaseClient(
@@ -26,6 +28,7 @@ object SupabaseClientProvider {
                 alwaysAutoRefresh = true
             }
             install(Postgrest)
+            install(Storage)
         }
     }
 }
