@@ -1,6 +1,7 @@
 package com.heartapp.messaging.presentation.profile
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,7 +41,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -54,6 +57,8 @@ private val SurfaceBlack = Color(0xFF121212)
 private val MetallicGold = Color(0xFFFFD700)
 private val NeonGreen = Color(0xFF39FF14)
 private val ErrorRed = Color(0xFFFF5252)
+
+private const val PROFILE_BASE_URL = "https://heartapp.app/u/"
 
 @Composable
 fun ProfileScreen(
@@ -70,7 +75,9 @@ fun ProfileScreen(
     onSignOut: () -> Unit
 ) {
     var editing by remember { mutableStateOf(false) }
+    var copyFeedback by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
 
     val imagePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -97,6 +104,13 @@ fun ProfileScreen(
     val backgroundBrush = Brush.verticalGradient(
         colors = listOf(ObsidianBlack, Color(0xFF0A0A0A), ObsidianBlack)
     )
+
+    val cleanUsername = state.username.trim().lowercase()
+    val profileLink = if (cleanUsername.isNotBlank()) {
+        "$PROFILE_BASE_URL$cleanUsername"
+    } else {
+        ""
+    }
 
     Box(
         modifier = Modifier
@@ -227,16 +241,72 @@ fun ProfileScreen(
                         color = Color(0xFFCCCCCC),
                         fontSize = 14.sp
                     )
+
+                    if (profileLink.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = profileLink,
+                            color = Color(0xFF888888),
+                            fontSize = 12.sp
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(20.dp))
 
                     Button(
-                        onClick = { editing = true },
+                        onClick = {
+                            copyFeedback = null
+                            editing = true
+                        },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MetallicGold,
                             contentColor = ObsidianBlack
                         )
                     ) {
                         Text("EDIT PROFILE", fontWeight = FontWeight.Bold)
+                    }
+
+                    if (profileLink.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    clipboardManager.setText(AnnotatedString(profileLink))
+                                    copyFeedback = "Profile link copied"
+                                },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = NeonGreen
+                                )
+                            ) {
+                                Text("COPY LINK", fontWeight = FontWeight.SemiBold)
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    copyFeedback = null
+                                    shareProfile(context, state.fullName, cleanUsername, profileLink)
+                                },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = MetallicGold
+                                )
+                            ) {
+                                Text("SHARE", fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+
+                    if (copyFeedback != null) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = copyFeedback!!,
+                            color = NeonGreen,
+                            fontSize = 13.sp
+                        )
                     }
                 } else {
                     ProfileField(
@@ -346,6 +416,28 @@ fun ProfileScreen(
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
+}
+
+private fun shareProfile(
+    context: Context,
+    fullName: String,
+    username: String,
+    profileLink: String
+) {
+    val shareText = buildString {
+        appendLine("Connect with me on HEARTAPP")
+        if (fullName.isNotBlank()) appendLine("Name: ${fullName.trim()}")
+        if (username.isNotBlank()) appendLine("Username: @$username")
+        append(profileLink)
+    }
+
+    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, "HEARTAPP Profile")
+        putExtra(Intent.EXTRA_TEXT, shareText)
+    }
+
+    context.startActivity(Intent.createChooser(sendIntent, "Share HEARTAPP profile"))
 }
 
 private fun readUriBytes(context: Context, uri: Uri): ByteArray? {
