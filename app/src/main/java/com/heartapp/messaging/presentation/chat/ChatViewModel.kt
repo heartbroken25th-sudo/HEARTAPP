@@ -263,6 +263,67 @@ class ChatViewModel(
         }
     }
 
+    fun sendImage(
+        bytes: ByteArray,
+        mimeType: String,
+        fileName: String
+    ) {
+        val state = _uiState.value
+        val conversationId = state.conversationId ?: return
+        val senderId = state.currentUserId ?: return
+        if (state.isSending) return
+        if (bytes.isEmpty()) return
+
+        val extension = when (mimeType.lowercase()) {
+            "image/png" -> "png"
+            "image/webp" -> "webp"
+            else -> "jpg"
+        }
+
+        _uiState.value = state.copy(
+            isSending = true,
+            errorMessage = null
+        )
+
+        viewModelScope.launch {
+            profileRepository.clearTyping(senderId)
+            lastTypingSentAt = 0L
+
+            val mediaUrl = chatRepository.uploadChatMedia(senderId, bytes, extension)
+            if (mediaUrl == null) {
+                _uiState.value = _uiState.value.copy(
+                    isSending = false,
+                    errorMessage = "Could not upload photo"
+                )
+                return@launch
+            }
+
+            when (val result = chatRepository.sendMediaMessage(
+                conversationId = conversationId,
+                senderId = senderId,
+                mediaUrl = mediaUrl,
+                mediaMime = mimeType,
+                mediaName = fileName,
+                caption = "",
+                messageType = "image"
+            )) {
+                is ChatOperationResult.Success -> {
+                    val messages = chatRepository.getMessages(conversationId)
+                    _uiState.value = _uiState.value.copy(
+                        isSending = false,
+                        messages = messages
+                    )
+                }
+                is ChatOperationResult.Error -> {
+                    _uiState.value = _uiState.value.copy(
+                        isSending = false,
+                        errorMessage = result.message
+                    )
+                }
+            }
+        }
+    }
+
     private fun isRecentTimestamp(isoTimestamp: String?): Boolean {
         if (isoTimestamp == null) return false
         return try {
