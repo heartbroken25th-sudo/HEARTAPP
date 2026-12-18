@@ -32,6 +32,10 @@ class ContactsViewModel(
     private fun currentUserId(): String? =
         SupabaseClientProvider.client.auth.currentUserOrNull()?.id
 
+    fun reset() {
+        _uiState.value = ContactsUiState()
+    }
+
     fun loadContacts() {
         val ownerId = currentUserId() ?: return
         _uiState.value = _uiState.value.copy(
