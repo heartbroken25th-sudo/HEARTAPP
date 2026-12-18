@@ -1,0 +1,112 @@
+name: Publish Remote Config to Supabase
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'config/remote_config.json'
+  workflow_dispatch:
+
+jobs:
+  validate-and-publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate remote_config.json
+        run: |
+          python3 - <<'PY'
+          import json
+
+          path = "config/remote_config.json"
+          with open(path, "r", encoding="utf-8") as f:
+              data = json.load(f)
+
+          if not isinstance(data, dict):
+              raise SystemExit("Config must be a JSON object")
+
+          required_types = {
+              "app_name": str,
+              "announcement": str,
+              "maintenance_mode": bool,
+              "maintenance_message": str,
+              "registration_enabled": bool,
+              "min_app_version": str,
+              "features": dict,
+          }
+
+          for key, expected_type in required_types.items():
+              if key not in data:
+                  raise SystemExit(f"Missing required key: {key}")
+              if not isinstance(data[key], expected_type):
+                  raise SystemExit(f"Key '{key}' must be of type {expected_type.__name__}")
+
+          if not data["app_name"].strip():
+              raise SystemExit("app_name must not be empty")
+
+          required_features = [
+              "media_messages",
+              "voice_messages",
+              "calls",
+              "groups",
+              "status_updates",
+              "communities",
+          ]
+          features = data["features"]
+          for feat in required_features:
+              if feat not in features:
+                  raise SystemExit(f"Missing feature flag: {feat}")
+              if not isinstance(features[feat], bool):
+                  raise SystemExit(f"Feature flag '{feat}' must be boolean")
+
+          print("Validation passed.")
+          PY
+
+      - name: Publish config to Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.request, urllib.error
+
+          url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+          key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+
+          if not url or not key:
+              raise SystemExit("Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY")
+
+          with open("config/remote_config.json", "r", encoding="utf-8") as f:
+              config_data = json.load(f)
+
+          payload = {
+              "p_config": config_data,
+              "p_note": f"GitHub push by {os.environ.get('GITHUB_ACTOR', 'unknown')}"
+          }
+
+          endpoint = f"{url}/rest/v1/rpc/service_publish_remote_config"
+          req = urllib.request.Request(
+              endpoint,
+              data=json.dumps(payload).encode("utf-8"),
+              headers={
+                  "apikey": key,
+                  "Authorization": f"Bearer {key}",
+                  "Content-Type": "application/json",
+              },
+              method="POST",
+          )
+
+          try:
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  body = resp.read().decode("utf-8")
+                  print("HTTP", resp.status, "Response:", body)
+          except urllib.error.HTTPError as e:
+              err_body = e.read().decode("utf-8", errors="replace")
+              print("HTTP error:", e.code, err_body)
+              sys.exit(1)
+          except Exception as e:
+              print("Request failed:", str(e))
+              sys.exit(1)
+          PY
