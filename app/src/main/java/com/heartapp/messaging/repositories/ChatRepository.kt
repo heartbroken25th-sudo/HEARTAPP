@@ -11,6 +11,10 @@ import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.decodeRecord
 import io.github.jan.supabase.realtime.postgresChangeFlow
 import io.github.jan.supabase.realtime.realtime
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
@@ -102,9 +106,10 @@ class ChatRepository {
         currentUserId: String
     ) {
         try {
+            val readTimestamp = currentUtcIso()
             postgrest["messages"].update(
                 {
-                    set("read_at", null)
+                    set("read_at", readTimestamp)
                 }
             ) {
                 filter {
@@ -145,5 +150,11 @@ class ChatRepository {
         }
 
         return job
+    }
+
+    private fun currentUtcIso(): String {
+        val formatter = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
+        formatter.timeZone = TimeZone.getTimeZone("UTC")
+        return formatter.format(Date())
     }
 }
