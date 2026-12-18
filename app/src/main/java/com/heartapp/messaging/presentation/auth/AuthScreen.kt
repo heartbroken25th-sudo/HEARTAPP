@@ -48,6 +48,8 @@ private val ErrorRed = Color(0xFFFF5252)
 @Composable
 fun AuthScreen(
     state: AuthUiState,
+    registrationEnabled: Boolean = true,
+    appName: String = "HEARTAPP",
     onFullNameChange: (String) -> Unit,
     onUsernameChange: (String) -> Unit,
     onEmailChange: (String) -> Unit,
@@ -76,7 +78,7 @@ fun AuthScreen(
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "HEARTAPP",
+                text = appName.uppercase(),
                 color = MetallicGold,
                 fontSize = 36.sp,
                 fontWeight = FontWeight.Bold,
@@ -91,6 +93,34 @@ fun AuthScreen(
             )
 
             Spacer(modifier = Modifier.height(28.dp))
+
+            val showRegisterDisabled = state.mode == AuthMode.REGISTER && !registrationEnabled
+
+            if (showRegisterDisabled) {
+                Text(
+                    text = "Registration is currently disabled",
+                    color = ErrorRed,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "New account sign-up is paused by the administrator. Please sign in with an existing account or try again later.",
+                    color = Color(0xFFAAAAAA),
+                    fontSize = 13.sp
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                TextButton(
+                    onClick = { onSwitchMode(AuthMode.LOGIN) },
+                    enabled = !state.isLoading
+                ) {
+                    Text(
+                        text = "Back to sign in",
+                        color = NeonGreen
+                    )
+                }
+                return@Column
+            }
 
             Text(
                 text = when (state.mode) {
@@ -241,14 +271,16 @@ fun AuthScreen(
                     ) {
                         Text("Resend verification email", color = Color(0xFFAAAAAA))
                     }
-                    TextButton(
-                        onClick = { onSwitchMode(AuthMode.REGISTER) },
-                        enabled = !state.isLoading
-                    ) {
-                        Text(
-                            text = "New to HEARTAPP? Create an account",
-                            color = NeonGreen
-                        )
+                    if (registrationEnabled) {
+                        TextButton(
+                            onClick = { onSwitchMode(AuthMode.REGISTER) },
+                            enabled = !state.isLoading
+                        ) {
+                            Text(
+                                text = "New to HEARTAPP? Create an account",
+                                color = NeonGreen
+                            )
+                        }
                     }
                 }
                 AuthMode.REGISTER -> {
