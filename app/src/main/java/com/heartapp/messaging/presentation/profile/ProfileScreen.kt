@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,8 +20,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -51,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.heartapp.messaging.presentation.components.Country
 import com.heartapp.messaging.presentation.components.CountryCodeSelector
+import com.heartapp.messaging.presentation.components.generateQrCodeBitmap
 
 private val ObsidianBlack = Color(0xFF000000)
 private val SurfaceBlack = Color(0xFF121212)
@@ -77,6 +81,7 @@ fun ProfileScreen(
 ) {
     var editing by remember { mutableStateOf(false) }
     var copyFeedback by remember { mutableStateOf<String?>(null) }
+    var showQrDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
 
@@ -111,6 +116,70 @@ fun ProfileScreen(
         "$PROFILE_BASE_URL$cleanUsername"
     } else {
         ""
+    }
+
+    if (showQrDialog && profileLink.isNotBlank()) {
+        val qrBitmap = remember(profileLink) {
+            generateQrCodeBitmap(profileLink)
+        }
+
+        AlertDialog(
+            onDismissRequest = { showQrDialog = false },
+            containerColor = SurfaceBlack,
+            title = {
+                Text(
+                    text = "HEARTAPP QR Code",
+                    color = MetallicGold,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "@$cleanUsername",
+                        color = NeonGreen,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    if (qrBitmap != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(260.dp)
+                                .background(Color.White, RoundedCornerShape(12.dp))
+                                .padding(10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                bitmap = qrBitmap,
+                                contentDescription = "Profile QR code",
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = "Could not generate QR code",
+                            color = ErrorRed,
+                            fontSize = 13.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = profileLink,
+                        color = Color(0xFFAAAAAA),
+                        fontSize = 12.sp
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showQrDialog = false }) {
+                    Text("Close", color = MetallicGold, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        )
     }
 
     Box(
@@ -313,6 +382,21 @@ fun ProfileScreen(
                             ) {
                                 Text("SHARE", fontWeight = FontWeight.SemiBold)
                             }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        OutlinedButton(
+                            onClick = {
+                                copyFeedback = null
+                                showQrDialog = true
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = Color.White
+                            )
+                        ) {
+                            Text("SHOW QR CODE", fontWeight = FontWeight.SemiBold)
                         }
                     }
 
