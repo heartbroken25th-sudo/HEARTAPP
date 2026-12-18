@@ -2,6 +2,7 @@ package com.heartapp.messaging
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -37,7 +38,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        handleAuthDeepLink(intent)
+        handleIncomingIntent(intent)
         setContent {
             HeartAppRoot()
         }
@@ -46,22 +47,34 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleAuthDeepLink(intent)
+        handleIncomingIntent(intent)
     }
 
-    private fun handleAuthDeepLink(intent: Intent?) {
+    private fun handleIncomingIntent(intent: Intent?) {
         val data = intent?.data ?: return
-        if (data.scheme != SupabaseClientProvider.AUTH_SCHEME ||
-            data.host != SupabaseClientProvider.AUTH_HOST
-        ) {
-            return
-        }
 
-        lifecycleScope.launch {
-            try {
-                SupabaseClientProvider.client.auth.awaitInitialization()
-                SupabaseClientProvider.client.handleDeeplinks(intent)
-            } catch (_: Exception) {
+        when {
+            data.scheme == SupabaseClientProvider.AUTH_SCHEME &&
+                data.host == SupabaseClientProvider.AUTH_HOST -> {
+                lifecycleScope.launch {
+                    try {
+                        SupabaseClientProvider.client.auth.awaitInitialization()
+                        SupabaseClientProvider.client.handleDeeplinks(intent)
+                    } catch (_: Exception) {
+                        // Ignore invalid auth deep links
+                    }
+                }
+            }
+
+            data.scheme == "heartapp" && data.host == "u" -> {
+                val username = data.lastPathSegment?.trim().orEmpty()
+                if (username.isNotBlank()) {
+                    Toast.makeText(
+                        this,
+                        "HEARTAPP profile link: @$username",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             }
         }
     }
