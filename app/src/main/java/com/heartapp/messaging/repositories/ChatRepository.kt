@@ -5,8 +5,10 @@ import com.heartapp.messaging.models.Conversation
 import com.heartapp.messaging.models.Message
 import com.heartapp.messaging.services.SupabaseClientProvider
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.realtime.PostgresAction
 import io.github.jan.supabase.realtime.channel
+import io.github.jan.supabase.realtime.decodeRecord
 import io.github.jan.supabase.realtime.postgresChangeFlow
 import io.github.jan.supabase.realtime.realtime
 import kotlinx.coroutines.CoroutineScope
@@ -63,7 +65,7 @@ class ChatRepository {
             postgrest["messages"]
                 .select {
                     filter { eq("conversation_id", conversationId) }
-                    order("created_at", ascending = true)
+                    order("created_at", Order.ASCENDING)
                 }
                 .decodeList<Message>()
         } catch (_: Exception) {
@@ -89,15 +91,6 @@ class ChatRepository {
                     put("content", clean)
                 }
             )
-
-            postgrest["conversations"].update(
-                {
-                    set("last_message_at", "now()")
-                }
-            ) {
-                filter { eq("id", conversationId) }
-            }
-
             ChatOperationResult.Success("Sent")
         } catch (e: Exception) {
             ChatOperationResult.Error(e.message ?: "Could not send message")
@@ -111,7 +104,7 @@ class ChatRepository {
         try {
             postgrest["messages"].update(
                 {
-                    set("read_at", "now()")
+                    set("read_at", null)
                 }
             ) {
                 filter {
@@ -129,9 +122,10 @@ class ChatRepository {
         onNewMessage: (Message) -> Unit
     ): Job {
         val channel = realtime.channel("messages:$conversationId")
-        val job = channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
-            table = "messages"
-        }
+        val job = channel
+            .postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
+                table = "messages"
+            }
             .onEach { action ->
                 try {
                     val message = action.decodeRecord<Message>()
