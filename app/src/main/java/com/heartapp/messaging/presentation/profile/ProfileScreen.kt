@@ -58,7 +58,8 @@ private val MetallicGold = Color(0xFFFFD700)
 private val NeonGreen = Color(0xFF39FF14)
 private val ErrorRed = Color(0xFFFF5252)
 
-private const val PROFILE_BASE_URL = "heartapp://u/"
+private const val PROFILE_BASE_URL =
+    "https://heartbroken25th-sudo.github.io/HEARTAPP/u/?u="
 
 @Composable
 fun ProfileScreen(
@@ -247,7 +248,7 @@ fun ProfileScreen(
                         Text(
                             text = profileLink,
                             color = Color(0xFF888888),
-                            fontSize = 12.sp
+                            fontSize = 11.sp
                         )
                     }
 
