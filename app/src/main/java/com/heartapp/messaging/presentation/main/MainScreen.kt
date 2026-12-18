@@ -55,10 +55,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.heartapp.messaging.models.ConversationSummary
 import com.heartapp.messaging.models.UserProfile
+import com.heartapp.messaging.presentation.chat.ConversationsUiState
 import com.heartapp.messaging.presentation.contacts.ContactsUiState
 
 private val ObsidianBlack = Color(0xFF000000)
@@ -71,12 +74,15 @@ private val ErrorRed = Color(0xFFFF5252)
 @Composable
 fun MainScreen(
     contactsState: ContactsUiState,
+    conversationsState: ConversationsUiState,
     onLoadContacts: () -> Unit,
+    onLoadConversations: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
     onAddContact: (UserProfile) -> Unit,
     onRemoveContact: (UserProfile) -> Unit,
     onOpenChat: (UserProfile) -> Unit,
+    onOpenConversation: (ConversationSummary) -> Unit,
     onOpenProfile: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
@@ -163,13 +169,16 @@ fun MainScreen(
         ) {
             when (selectedTab) {
                 0 -> ChatsTab(
-                    state = contactsState,
+                    contactsState = contactsState,
+                    conversationsState = conversationsState,
                     onLoadContacts = onLoadContacts,
+                    onLoadConversations = onLoadConversations,
                     onSearchQueryChange = onSearchQueryChange,
                     onSearch = onSearch,
                     onAddContact = onAddContact,
                     onRemoveContact = onRemoveContact,
-                    onOpenChat = onOpenChat
+                    onOpenChat = onOpenChat,
+                    onOpenConversation = onOpenConversation
                 )
                 1 -> TabPlaceholder(
                     title = "UPDATES",
@@ -199,16 +208,20 @@ private fun heartNavItemColors() = NavigationBarItemDefaults.colors(
 
 @Composable
 private fun ChatsTab(
-    state: ContactsUiState,
+    contactsState: ContactsUiState,
+    conversationsState: ConversationsUiState,
     onLoadContacts: () -> Unit,
+    onLoadConversations: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
     onAddContact: (UserProfile) -> Unit,
     onRemoveContact: (UserProfile) -> Unit,
-    onOpenChat: (UserProfile) -> Unit
+    onOpenChat: (UserProfile) -> Unit,
+    onOpenConversation: (ConversationSummary) -> Unit
 ) {
     LaunchedEffect(Unit) {
         onLoadContacts()
+        onLoadConversations()
     }
 
     Column(
@@ -217,7 +230,7 @@ private fun ChatsTab(
             .padding(16.dp)
     ) {
         OutlinedTextField(
-            value = state.searchQuery,
+            value = contactsState.searchQuery,
             onValueChange = onSearchQueryChange,
             placeholder = {
                 Text(
@@ -235,7 +248,7 @@ private fun ChatsTab(
             trailingIcon = {
                 IconButton(
                     onClick = onSearch,
-                    enabled = !state.isSearching
+                    enabled = !contactsState.isSearching
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Search,
@@ -260,19 +273,19 @@ private fun ChatsTab(
             )
         )
 
-        if (state.errorMessage != null) {
+        if (contactsState.errorMessage != null) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = state.errorMessage,
+                text = contactsState.errorMessage,
                 color = ErrorRed,
                 fontSize = 13.sp
             )
         }
 
-        if (state.successMessage != null) {
+        if (contactsState.successMessage != null) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = state.successMessage,
+                text = contactsState.successMessage,
                 color = NeonGreen,
                 fontSize = 13.sp
             )
@@ -286,7 +299,7 @@ private fun ChatsTab(
                 .weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (state.isSearching) {
+            if (contactsState.isSearching) {
                 item {
                     Box(
                         modifier = Modifier
@@ -299,7 +312,7 @@ private fun ChatsTab(
                 }
             }
 
-            if (state.searchResults.isNotEmpty()) {
+            if (contactsState.searchResults.isNotEmpty()) {
                 item {
                     Text(
                         text = "SEARCH RESULTS",
@@ -311,8 +324,8 @@ private fun ChatsTab(
                     )
                 }
 
-                items(state.searchResults, key = { it.id }) { profile ->
-                    val alreadyAdded = state.contacts.any { it.id == profile.id }
+                items(contactsState.searchResults, key = { it.id }) { profile ->
+                    val alreadyAdded = contactsState.contacts.any { it.id == profile.id }
                     UserRow(
                         profile = profile,
                         actionLabel = if (alreadyAdded) "ADDED" else "ADD",
@@ -322,6 +335,29 @@ private fun ChatsTab(
                         onRowClick = if (alreadyAdded) {
                             { onOpenChat(profile) }
                         } else null
+                    )
+                }
+            }
+
+            if (conversationsState.conversations.isNotEmpty()) {
+                item {
+                    Text(
+                        text = "RECENT CHATS",
+                        color = MetallicGold,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.5.sp,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                    )
+                }
+
+                items(
+                    conversationsState.conversations,
+                    key = { it.conversationId }
+                ) { summary ->
+                    ConversationRow(
+                        summary = summary,
+                        onClick = { onOpenConversation(summary) }
                     )
                 }
             }
@@ -338,7 +374,7 @@ private fun ChatsTab(
             }
 
             when {
-                state.isLoading -> {
+                contactsState.isLoading -> {
                     item {
                         Box(
                             modifier = Modifier
@@ -351,7 +387,7 @@ private fun ChatsTab(
                     }
                 }
 
-                state.contacts.isEmpty() -> {
+                contactsState.contacts.isEmpty() -> {
                     item {
                         Text(
                             text = "No contacts yet. Search for a user above to add them.",
@@ -366,7 +402,7 @@ private fun ChatsTab(
                 }
 
                 else -> {
-                    items(state.contacts, key = { it.id }) { profile ->
+                    items(contactsState.contacts, key = { it.id }) { profile ->
                         UserRow(
                             profile = profile,
                             actionLabel = "REMOVE",
@@ -379,6 +415,114 @@ private fun ChatsTab(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ConversationRow(
+    summary: ConversationSummary,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(SurfaceBlack, RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF1E1E1E)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (!summary.otherAvatarUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = summary.otherAvatarUrl,
+                    contentDescription = "Avatar",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Text(
+                    text = summary.otherFullName
+                        .trim()
+                        .take(1)
+                        .uppercase()
+                        .ifBlank {
+                            summary.otherUsername
+                                .trim()
+                                .take(1)
+                                .uppercase()
+                                .ifBlank { "H" }
+                        },
+                    color = MetallicGold,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = summary.otherFullName.ifBlank { "@${summary.otherUsername}" },
+                color = Color.White,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = summary.lastMessage ?: "Tap to start chatting",
+                color = Color(0xFFAAAAAA),
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Spacer(modifier = Modifier.width(8.dp))
+
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = formatShortTime(summary.lastMessageAt),
+                color = Color(0xFF888888),
+                fontSize = 11.sp
+            )
+            if (summary.unreadCount > 0L) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Box(
+                    modifier = Modifier
+                        .background(NeonGreen, CircleShape)
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = summary.unreadCount.toString(),
+                        color = ObsidianBlack,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun formatShortTime(isoTimestamp: String?): String {
+    if (isoTimestamp == null) return ""
+    return try {
+        val datePart = isoTimestamp.substringBefore("T")
+        val timePart = isoTimestamp.substringAfter("T").take(5)
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+            .format(java.util.Date())
+        if (datePart == today) timePart else datePart
+    } catch (_: Exception) {
+        ""
     }
 }
 
