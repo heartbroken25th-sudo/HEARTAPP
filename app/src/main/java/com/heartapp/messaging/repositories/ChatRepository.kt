@@ -2,6 +2,7 @@ package com.heartapp.messaging.repositories
 
 import com.heartapp.messaging.models.ChatOperationResult
 import com.heartapp.messaging.models.Conversation
+import com.heartapp.messaging.models.ConversationSummary
 import com.heartapp.messaging.models.Message
 import com.heartapp.messaging.services.SupabaseClientProvider
 import io.github.jan.supabase.postgrest.postgrest
@@ -27,6 +28,15 @@ class ChatRepository {
 
     private val postgrest get() = SupabaseClientProvider.client.postgrest
     private val realtime get() = SupabaseClientProvider.client.realtime
+
+    suspend fun getMyConversations(): List<ConversationSummary> {
+        return try {
+            postgrest.rpc("get_my_conversations")
+                .decodeList<ConversationSummary>()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
 
     suspend fun getOrCreateConversation(
         currentUserId: String,
@@ -139,6 +149,61 @@ class ChatRepository {
                     }
                 } catch (_: Exception) {
                 }
+            }
+            .launchIn(scope)
+
+        scope.launch {
+            try {
+                channel.subscribe()
+            } catch (_: Exception) {
+            }
+        }
+
+        return job
+    }
+
+    fun subscribeToMessageUpdates(
+        conversationId: String,
+        scope: CoroutineScope,
+        onUpdatedMessage: (Message) -> Unit
+    ): Job {
+        val channel = realtime.channel("messages-updates:$conversationId")
+        val job = channel
+            .postgresChangeFlow<PostgresAction.Update>(schema = "public") {
+                table = "messages"
+            }
+            .onEach { action ->
+                try {
+                    val message = action.decodeRecord<Message>()
+                    if (message.conversationId == conversationId) {
+                        onUpdatedMessage(message)
+                    }
+                } catch (_: Exception) {
+                }
+            }
+            .launchIn(scope)
+
+        scope.launch {
+            try {
+                channel.subscribe()
+            } catch (_: Exception) {
+            }
+        }
+
+        return job
+    }
+
+    fun subscribeToAllMessageInserts(
+        scope: CoroutineScope,
+        onAnyInsert: () -> Unit
+    ): Job {
+        val channel = realtime.channel("all-messages-inserts")
+        val job = channel
+            .postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
+                table = "messages"
+            }
+            .onEach {
+                onAnyInsert()
             }
             .launchIn(scope)
 
