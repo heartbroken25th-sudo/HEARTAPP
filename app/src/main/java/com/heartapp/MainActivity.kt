@@ -46,7 +46,7 @@ import com.heartapp.messaging.presentation.contacts.ContactsViewModel
 import com.heartapp.messaging.presentation.main.MainScreen
 import com.heartapp.messaging.presentation.profile.ProfileScreen
 import com.heartapp.messaging.presentation.profile.ProfileViewModel
-import com.heartapp.messaging.presentation.remoteconfig.RemoteConfigUiState
+import com.heartapp.messaging.presentation.remoteconfig.AdminScreen
 import com.heartapp.messaging.presentation.remoteconfig.RemoteConfigViewModel
 import com.heartapp.messaging.repositories.ProfileRepository
 import com.heartapp.messaging.services.SupabaseClientProvider
@@ -199,9 +199,13 @@ private fun HeartAppRoot(
 
         authState.isSignedIn -> {
             when {
-                showAdmin && remoteConfigState.isAdmin -> AdminStubScreen(
+                showAdmin && remoteConfigState.isAdmin -> AdminScreen(
                     state = remoteConfigState,
-                    onRefresh = { remoteConfigViewModel.refreshConfig() },
+                    onPublish = remoteConfigViewModel::publishConfig,
+                    onRollback = remoteConfigViewModel::rollbackToVersion,
+                    onLoadHistory = remoteConfigViewModel::loadHistory,
+                    onRefresh = remoteConfigViewModel::refreshConfig,
+                    onClearMessages = remoteConfigViewModel::clearMessages,
                     onBack = { showAdmin = false }
                 )
 
@@ -392,82 +396,6 @@ private fun MaintenanceScreen(
                     Text("Admin sign in", color = Color(0xFF39FF14))
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun AdminStubScreen(
-    state: RemoteConfigUiState,
-    onRefresh: () -> Unit,
-    onBack: () -> Unit
-) {
-    val backgroundBrush = Brush.verticalGradient(
-        colors = listOf(Color(0xFF000000), Color(0xFF0A0A0A), Color(0xFF000000))
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(backgroundBrush)
-            .padding(24.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            TextButton(onClick = onBack) {
-                Text("← Back", color = Color(0xFF39FF14), fontWeight = FontWeight.SemiBold)
-            }
-
-            Text(
-                text = "ADMIN CONTROL CENTRE",
-                color = Color(0xFFFFD700),
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 2.sp
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "Remote Config v${state.version}",
-                color = Color(0xFFAAAAAA),
-                fontSize = 13.sp
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "App Name: ${state.config.appName}",
-                color = Color.White,
-                fontSize = 14.sp
-            )
-            Text(
-                text = "Maintenance Mode: ${state.config.maintenanceMode}",
-                color = Color.White,
-                fontSize = 14.sp
-            )
-            Text(
-                text = "Registration Enabled: ${state.config.registrationEnabled}",
-                color = Color.White,
-                fontSize = 14.sp
-            )
-            Text(
-                text = "Announcement: ${state.config.announcement.ifBlank { "(none)" }}",
-                color = Color.White,
-                fontSize = 14.sp
-            )
-            Spacer(modifier = Modifier.height(20.dp))
-            Button(
-                onClick = onRefresh,
-                enabled = !state.isRefreshing,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFFFD700),
-                    contentColor = Color.Black
-                )
-            ) {
-                Text("REFRESH CONFIG", fontWeight = FontWeight.Bold)
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Full editor and rollback controls will be added in the next step.",
-                color = Color(0xFF888888),
-                fontSize = 12.sp
-            )
         }
     }
 }
