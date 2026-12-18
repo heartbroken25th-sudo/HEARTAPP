@@ -54,6 +54,20 @@ class ProfileRepository {
         }
     }
 
+    suspend fun getProfileByUsername(username: String): UserProfile? {
+        val clean = username.trim()
+        if (clean.isEmpty()) return null
+        return try {
+            postgrest["profiles"]
+                .select {
+                    filter { ilike("username", clean) }
+                }
+                .decodeSingleOrNull<UserProfile>()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     suspend fun updateProfile(
         userId: String,
         fullName: String,
@@ -80,6 +94,35 @@ class ProfileRepository {
             }
         } catch (e: Exception) {
             ProfileUpdateResult.Error(e.message ?: "Could not update profile")
+        }
+    }
+
+    suspend fun updatePrivacy(
+        userId: String,
+        showOnline: Boolean,
+        showLastSeen: Boolean,
+        showAvatar: Boolean,
+        showAbout: Boolean
+    ): ProfileUpdateResult {
+        return try {
+            postgrest["profiles"].update(
+                {
+                    set("show_online", showOnline)
+                    set("show_last_seen", showLastSeen)
+                    set("show_avatar", showAvatar)
+                    set("show_about", showAbout)
+                }
+            ) {
+                filter { eq("id", userId) }
+            }
+            val updated = getMyProfile(userId)
+            if (updated != null) {
+                ProfileUpdateResult.Success(updated)
+            } else {
+                ProfileUpdateResult.Error("Privacy settings updated but could not reload")
+            }
+        } catch (e: Exception) {
+            ProfileUpdateResult.Error(e.message ?: "Could not update privacy settings")
         }
     }
 
