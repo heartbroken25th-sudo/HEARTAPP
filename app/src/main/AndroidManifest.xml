@@ -23,6 +23,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Email verification and password reset deep link -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -30,6 +31,16 @@
                 <data
                     android:scheme="com.heartapp.messaging"
                     android:host="auth-callback" />
+            </intent-filter>
+
+            <!-- HEARTAPP profile deep link: heartapp://u/<username> -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="heartapp"
+                    android:host="u" />
             </intent-filter>
         </activity>
 
