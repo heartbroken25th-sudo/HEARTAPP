@@ -16,6 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -27,6 +30,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.heartapp.messaging.presentation.auth.AuthScreen
 import com.heartapp.messaging.presentation.auth.AuthViewModel
+import com.heartapp.messaging.presentation.main.MainScreen
 import com.heartapp.messaging.presentation.profile.ProfileScreen
 import com.heartapp.messaging.presentation.profile.ProfileViewModel
 import com.heartapp.messaging.services.SupabaseClientProvider
@@ -61,7 +65,6 @@ class MainActivity : ComponentActivity() {
                         SupabaseClientProvider.client.auth.awaitInitialization()
                         SupabaseClientProvider.client.handleDeeplinks(intent)
                     } catch (_: Exception) {
-                        // Ignore invalid auth deep links
                     }
                 }
             }
@@ -87,22 +90,38 @@ private fun HeartAppRoot(
 ) {
     val authState by authViewModel.uiState.collectAsState()
     val profileState by profileViewModel.uiState.collectAsState()
+    var showProfile by rememberSaveable { mutableStateOf(false) }
 
     when {
         authState.isLoading -> SplashLoadingScreen()
-        authState.isSignedIn -> ProfileScreen(
-            state = profileState,
-            onLoadProfile = profileViewModel::loadProfile,
-            onFullNameChange = profileViewModel::onFullNameChange,
-            onUsernameChange = profileViewModel::onUsernameChange,
-            onAboutChange = profileViewModel::onAboutChange,
-            onPhoneChange = profileViewModel::onPhoneChange,
-            onPhoneCountryChange = profileViewModel::onPhoneCountryChange,
-            onSave = profileViewModel::saveProfile,
-            onResetFields = profileViewModel::resetEditFields,
-            onAvatarPicked = profileViewModel::uploadAvatar,
-            onSignOut = { authViewModel.signOut() }
-        )
+
+        authState.isSignedIn -> {
+            if (showProfile) {
+                ProfileScreen(
+                    state = profileState,
+                    onLoadProfile = profileViewModel::loadProfile,
+                    onFullNameChange = profileViewModel::onFullNameChange,
+                    onUsernameChange = profileViewModel::onUsernameChange,
+                    onAboutChange = profileViewModel::onAboutChange,
+                    onPhoneChange = profileViewModel::onPhoneChange,
+                    onPhoneCountryChange = profileViewModel::onPhoneCountryChange,
+                    onSave = profileViewModel::saveProfile,
+                    onResetFields = profileViewModel::resetEditFields,
+                    onAvatarPicked = profileViewModel::uploadAvatar,
+                    onSignOut = {
+                        showProfile = false
+                        authViewModel.signOut()
+                    },
+                    onBack = { showProfile = false }
+                )
+            } else {
+                MainScreen(
+                    onOpenProfile = { showProfile = true },
+                    onOpenSettings = { showProfile = true }
+                )
+            }
+        }
+
         else -> AuthScreen(
             state = authState,
             onFullNameChange = authViewModel::onFullNameChange,
