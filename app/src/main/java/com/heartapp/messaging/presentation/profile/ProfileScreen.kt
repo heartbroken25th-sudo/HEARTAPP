@@ -58,7 +58,7 @@ private val MetallicGold = Color(0xFFFFD700)
 private val NeonGreen = Color(0xFF39FF14)
 private val ErrorRed = Color(0xFFFF5252)
 
-private const val PROFILE_BASE_URL = "https://heartapp.app/u/"
+private const val PROFILE_BASE_URL = "heartapp://u/"
 
 @Composable
 fun ProfileScreen(
