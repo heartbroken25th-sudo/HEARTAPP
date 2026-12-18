@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HEARTAPP Profile</title>
+  <style>
+    :root {
+      --obsidian: #000000;
+      --surface: #121212;
+      --gold: #FFD700;
+      --neon: #39FF14;
+      --white: #FFFFFF;
+      --muted: #AAAAAA;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: linear-gradient(180deg, var(--obsidian), #0A0A0A, var(--obsidian));
+      color: var(--white);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      text-align: center;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid #262626;
+      border-radius: 20px;
+      padding: 32px 24px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+    }
+    .brand {
+      color: var(--gold);
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 5px;
+      margin-bottom: 4px;
+    }
+    .tagline {
+      color: var(--neon);
+      font-size: 13px;
+      letter-spacing: 2px;
+      margin-bottom: 24px;
+    }
+    .username {
+      color: var(--gold);
+      font-size: 20px;
+      font-weight: 700;
+      margin: 8px 0 22px;
+    }
+    .status {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+    a.button {
+      display: block;
+      width: 100%;
+      padding: 15px 16px;
+      margin-top: 12px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+    }
+    .primary {
+      background: var(--gold);
+      color: #000000;
+    }
+    .secondary {
+      background: transparent;
+      color: var(--neon);
+      border: 1px solid var(--neon);
+    }
+    .note {
+      margin-top: 18px;
+      color: #777777;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">HEARTAPP</div>
+    <div class="tagline">Secure messaging</div>
+
+    <div class="status" id="status">Opening HEARTAPP…</div>
+    <div class="username" id="username">@user</div>
+
+    <a class="button primary" id="openApp" href="#">OPEN IN HEARTAPP</a>
+    <a class="button secondary" id="downloadApk" href="https://github.com/heartbroken25th-sudo/HEARTAPP/releases/latest/download/app-debug.apk">
+      DOWNLOAD HEARTAPP APK
+    </a>
+
+    <div class="note">
+      If HEARTAPP is installed, it opens automatically.
+      Otherwise download the APK above and install it.
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var username = (params.get("u") || params.get("username") || "").trim().toLowerCase();
+      var downloadUrl = "https://github.com/heartbroken25th-sudo/HEARTAPP/releases/latest/download/app-debug.apk";
+
+      var usernameEl = document.getElementById("username");
+      var statusEl = document.getElementById("status");
+      var openBtn = document.getElementById("openApp");
+      var downloadBtn = document.getElementById("downloadApk");
+
+      if (!username) {
+        statusEl.textContent = "No username provided.";
+        openBtn.style.display = "none";
+        return;
+      }
+
+      usernameEl.textContent = "@" + username;
+
+      var deepLink = "heartapp://u/" + encodeURIComponent(username);
+      var intentLink =
+        "intent://u/" + encodeURIComponent(username) +
+        "#Intent;scheme=heartapp;package=com.heartapp.messaging;" +
+        "S.browser_fallback_url=" + encodeURIComponent(downloadUrl) + ";end";
+
+      openBtn.href = deepLink;
+
+      // On Android, intent:// opens the app if installed, or goes to fallback URL if not.
+      var isAndroid = /Android/i.test(navigator.userAgent);
+
+      function tryOpen() {
+        if (isAndroid) {
+          window.location.href = intentLink;
+        } else {
+          window.location.href = deepLink;
+        }
+
+        setTimeout(function () {
+          statusEl.textContent = "If HEARTAPP did not open, use the buttons below.";
+        }, 1800);
+      }
+
+      // Attempt automatic open shortly after page load.
+      setTimeout(tryOpen, 300);
+
+      openBtn.addEventListener("click", function (event) {
+        event.preventDefault();
+        statusEl.textContent = "Opening HEARTAPP…";
+        tryOpen();
+      });
+    })();
+  </script>
+</body>
+</html>
