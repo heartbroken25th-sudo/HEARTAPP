@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.heartapp.messaging.models.ConversationSummary
+import com.heartapp.messaging.models.RemoteConfigData
 import com.heartapp.messaging.models.UserProfile
 import com.heartapp.messaging.presentation.chat.ConversationsUiState
 import com.heartapp.messaging.presentation.contacts.ContactsUiState
@@ -75,6 +77,8 @@ private val ErrorRed = Color(0xFFFF5252)
 fun MainScreen(
     contactsState: ContactsUiState,
     conversationsState: ConversationsUiState,
+    remoteConfig: RemoteConfigData = RemoteConfigData(),
+    isAdmin: Boolean = false,
     onLoadContacts: () -> Unit,
     onLoadConversations: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
@@ -84,7 +88,8 @@ fun MainScreen(
     onOpenChat: (UserProfile) -> Unit,
     onOpenConversation: (ConversationSummary) -> Unit,
     onOpenProfile: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenAdmin: () -> Unit = {}
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
 
@@ -94,7 +99,7 @@ fun MainScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "HEARTAPP",
+                        text = remoteConfig.appName.uppercase(),
                         color = MetallicGold,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 4.sp
@@ -107,6 +112,15 @@ fun MainScreen(
                             contentDescription = "Search",
                             tint = Color.White
                         )
+                    }
+                    if (isAdmin) {
+                        IconButton(onClick = onOpenAdmin) {
+                            Icon(
+                                imageVector = Icons.Filled.Lock,
+                                contentDescription = "Admin Control Centre",
+                                tint = MetallicGold
+                            )
+                        }
                     }
                     IconButton(onClick = onOpenSettings) {
                         Icon(
@@ -161,37 +175,67 @@ fun MainScreen(
             }
         }
     ) { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(ObsidianBlack)
                 .padding(innerPadding)
         ) {
-            when (selectedTab) {
-                0 -> ChatsTab(
-                    contactsState = contactsState,
-                    conversationsState = conversationsState,
-                    onLoadContacts = onLoadContacts,
-                    onLoadConversations = onLoadConversations,
-                    onSearchQueryChange = onSearchQueryChange,
-                    onSearch = onSearch,
-                    onAddContact = onAddContact,
-                    onRemoveContact = onRemoveContact,
-                    onOpenChat = onOpenChat,
-                    onOpenConversation = onOpenConversation
-                )
-                1 -> TabPlaceholder(
-                    title = "UPDATES",
-                    subtitle = "Status updates will appear here in Stage 8."
-                )
-                2 -> TabPlaceholder(
-                    title = "COMMUNITIES",
-                    subtitle = "Communities and Channels will appear here in Stage 10."
-                )
-                3 -> TabPlaceholder(
-                    title = "CALLS",
-                    subtitle = "Voice and video call history will appear here in Stage 9."
-                )
+            if (remoteConfig.announcement.isNotBlank()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .background(Color(0xFF1E1A00), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = remoteConfig.announcement,
+                        color = MetallicGold,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+
+            Box(modifier = Modifier.weight(1f)) {
+                when (selectedTab) {
+                    0 -> ChatsTab(
+                        contactsState = contactsState,
+                        conversationsState = conversationsState,
+                        onLoadContacts = onLoadContacts,
+                        onLoadConversations = onLoadConversations,
+                        onSearchQueryChange = onSearchQueryChange,
+                        onSearch = onSearch,
+                        onAddContact = onAddContact,
+                        onRemoveContact = onRemoveContact,
+                        onOpenChat = onOpenChat,
+                        onOpenConversation = onOpenConversation
+                    )
+                    1 -> TabPlaceholder(
+                        title = "UPDATES",
+                        subtitle = if (remoteConfig.features.statusUpdates) {
+                            "Status updates will appear here in Stage 8."
+                        } else {
+                            "Status updates are currently disabled."
+                        }
+                    )
+                    2 -> TabPlaceholder(
+                        title = "COMMUNITIES",
+                        subtitle = if (remoteConfig.features.communities) {
+                            "Communities and Channels will appear here in Stage 10."
+                        } else {
+                            "Communities are currently disabled."
+                        }
+                    )
+                    3 -> TabPlaceholder(
+                        title = "CALLS",
+                        subtitle = if (remoteConfig.features.calls) {
+                            "Voice and video call history will appear here in Stage 9."
+                        } else {
+                            "Calls are currently disabled."
+                        }
+                    )
+                }
             }
         }
     }
