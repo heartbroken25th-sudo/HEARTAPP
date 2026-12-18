@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -28,8 +29,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.heartapp.messaging.models.UserProfile
 import com.heartapp.messaging.presentation.auth.AuthScreen
 import com.heartapp.messaging.presentation.auth.AuthViewModel
+import com.heartapp.messaging.presentation.chat.ChatScreen
+import com.heartapp.messaging.presentation.chat.ChatViewModel
 import com.heartapp.messaging.presentation.contacts.ContactsViewModel
 import com.heartapp.messaging.presentation.main.MainScreen
 import com.heartapp.messaging.presentation.profile.ProfileScreen
@@ -88,19 +92,22 @@ class MainActivity : ComponentActivity() {
 private fun HeartAppRoot(
     authViewModel: AuthViewModel = viewModel(),
     profileViewModel: ProfileViewModel = viewModel(),
-    contactsViewModel: ContactsViewModel = viewModel()
+    contactsViewModel: ContactsViewModel = viewModel(),
+    chatViewModel: ChatViewModel = viewModel()
 ) {
     val authState by authViewModel.uiState.collectAsState()
     val profileState by profileViewModel.uiState.collectAsState()
     val contactsState by contactsViewModel.uiState.collectAsState()
+    val chatState by chatViewModel.uiState.collectAsState()
     var showProfile by rememberSaveable { mutableStateOf(false) }
+    var chatPartner by remember { mutableStateOf<UserProfile?>(null) }
 
     when {
         authState.isLoading -> SplashLoadingScreen()
 
         authState.isSignedIn -> {
-            if (showProfile) {
-                ProfileScreen(
+            when {
+                showProfile -> ProfileScreen(
                     state = profileState,
                     onLoadProfile = profileViewModel::loadProfile,
                     onFullNameChange = profileViewModel::onFullNameChange,
@@ -113,19 +120,35 @@ private fun HeartAppRoot(
                     onAvatarPicked = profileViewModel::uploadAvatar,
                     onSignOut = {
                         showProfile = false
+                        chatViewModel.closeChat()
+                        chatPartner = null
                         contactsViewModel.reset()
                         authViewModel.signOut()
                     },
                     onBack = { showProfile = false }
                 )
-            } else {
-                MainScreen(
+
+                chatPartner != null -> ChatScreen(
+                    state = chatState,
+                    onInputChange = chatViewModel::onInputChange,
+                    onSend = chatViewModel::sendMessage,
+                    onBack = {
+                        chatViewModel.closeChat()
+                        chatPartner = null
+                    }
+                )
+
+                else -> MainScreen(
                     contactsState = contactsState,
                     onLoadContacts = contactsViewModel::loadContacts,
                     onSearchQueryChange = contactsViewModel::onSearchQueryChange,
                     onSearch = contactsViewModel::searchUsers,
                     onAddContact = contactsViewModel::addContact,
                     onRemoveContact = contactsViewModel::removeContact,
+                    onOpenChat = { profile ->
+                        chatViewModel.openChat(profile)
+                        chatPartner = profile
+                    },
                     onOpenProfile = { showProfile = true },
                     onOpenSettings = { showProfile = true }
                 )
