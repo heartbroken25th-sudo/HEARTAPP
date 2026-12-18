@@ -39,12 +39,15 @@ import com.heartapp.messaging.presentation.contacts.ContactsViewModel
 import com.heartapp.messaging.presentation.main.MainScreen
 import com.heartapp.messaging.presentation.profile.ProfileScreen
 import com.heartapp.messaging.presentation.profile.ProfileViewModel
+import com.heartapp.messaging.repositories.ProfileRepository
 import com.heartapp.messaging.services.SupabaseClientProvider
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.handleDeeplinks
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+
+    private val presenceRepository = ProfileRepository()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,10 +57,30 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        updatePresence(online = true)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        updatePresence(online = false)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIncomingIntent(intent)
+    }
+
+    private fun updatePresence(online: Boolean) {
+        val userId = SupabaseClientProvider.client.auth.currentUserOrNull()?.id ?: return
+        lifecycleScope.launch {
+            try {
+                presenceRepository.setOnlineStatus(userId, online)
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private fun handleIncomingIntent(intent: Intent?) {
