@@ -159,6 +159,7 @@ private fun HeartAppRoot(
                     state = chatState,
                     onInputChange = chatViewModel::onInputChange,
                     onSend = chatViewModel::sendMessage,
+                    onImagePicked = chatViewModel::sendImage,
                     onBack = {
                         chatViewModel.closeChat()
                         chatPartner = null
