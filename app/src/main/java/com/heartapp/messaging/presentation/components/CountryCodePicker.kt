@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -85,7 +86,6 @@ object Countries {
         val trimmed = fullPhone.trim()
         if (trimmed.isEmpty()) return default to ""
 
-        // Try matching the longest dial codes first (e.g. +256 before +25)
         val sorted = all.sortedByDescending { it.dialCode.length }
         for (country in sorted) {
             if (trimmed.startsWith(country.dialCode)) {
@@ -97,7 +97,6 @@ object Countries {
     }
 }
 
-private val ObsidianBlack = Color(0xFF000000)
 private val SurfaceBlack = Color(0xFF121212)
 private val MetallicGold = Color(0xFFFFD700)
 
@@ -112,7 +111,7 @@ fun CountryCodeSelector(
     Box(
         modifier = modifier
             .height(56.dp)
-            .background(SurfaceBlack, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+            .background(SurfaceBlack, RoundedCornerShape(4.dp))
             .clickable { showDialog = true }
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center
