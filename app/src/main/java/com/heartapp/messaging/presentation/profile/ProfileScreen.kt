@@ -58,8 +58,7 @@ private val MetallicGold = Color(0xFFFFD700)
 private val NeonGreen = Color(0xFF39FF14)
 private val ErrorRed = Color(0xFFFF5252)
 
-private const val PROFILE_BASE_URL =
-    "https://heartbroken25th-sudo.github.io/HEARTAPP/u/?u="
+private const val PROFILE_BASE_URL = "heartapp://u/"
 
 @Composable
 fun ProfileScreen(
@@ -73,7 +72,8 @@ fun ProfileScreen(
     onSave: () -> Unit,
     onResetFields: () -> Unit,
     onAvatarPicked: (ByteArray, String) -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onBack: (() -> Unit)? = null
 ) {
     var editing by remember { mutableStateOf(false) }
     var copyFeedback by remember { mutableStateOf<String?>(null) }
@@ -125,7 +125,22 @@ fun ProfileScreen(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
+            if (onBack != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Start
+                ) {
+                    TextButton(onClick = onBack) {
+                        Text(
+                            text = "← Back",
+                            color = NeonGreen,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            } else {
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             Text(
                 text = "HEARTAPP",
@@ -248,7 +263,7 @@ fun ProfileScreen(
                         Text(
                             text = profileLink,
                             color = Color(0xFF888888),
-                            fontSize = 11.sp
+                            fontSize = 12.sp
                         )
                     }
 
