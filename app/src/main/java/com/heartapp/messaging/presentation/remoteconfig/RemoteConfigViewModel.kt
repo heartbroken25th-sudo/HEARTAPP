@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
 
 data class RemoteConfigUiState(
     val isInitialized: Boolean = false,
@@ -68,6 +70,12 @@ class RemoteConfigViewModel(application: Application) : AndroidViewModel(applica
     fun refreshConfig() {
         viewModelScope.launch {
             refreshConfigInternal()
+        }
+    }
+
+    fun refreshAdminStatus() {
+        viewModelScope.launch {
+            checkAdminInternal()
         }
     }
 
@@ -154,10 +162,7 @@ class RemoteConfigViewModel(application: Application) : AndroidViewModel(applica
         val configJson = json.encodeToJsonElement(
             RemoteConfigData.serializer(),
             newConfig
-        ).let { element ->
-            element as? kotlinx.serialization.json.JsonObject
-                ?: kotlinx.serialization.json.buildJsonObject { }
-        }
+        ) as? JsonObject ?: buildJsonObject { }
 
         _uiState.value = _uiState.value.copy(
             errorMessage = null,
