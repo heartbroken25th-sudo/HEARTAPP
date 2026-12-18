@@ -30,6 +30,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.heartapp.messaging.presentation.auth.AuthScreen
 import com.heartapp.messaging.presentation.auth.AuthViewModel
+import com.heartapp.messaging.presentation.contacts.ContactsViewModel
 import com.heartapp.messaging.presentation.main.MainScreen
 import com.heartapp.messaging.presentation.profile.ProfileScreen
 import com.heartapp.messaging.presentation.profile.ProfileViewModel
@@ -86,10 +87,12 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun HeartAppRoot(
     authViewModel: AuthViewModel = viewModel(),
-    profileViewModel: ProfileViewModel = viewModel()
+    profileViewModel: ProfileViewModel = viewModel(),
+    contactsViewModel: ContactsViewModel = viewModel()
 ) {
     val authState by authViewModel.uiState.collectAsState()
     val profileState by profileViewModel.uiState.collectAsState()
+    val contactsState by contactsViewModel.uiState.collectAsState()
     var showProfile by rememberSaveable { mutableStateOf(false) }
 
     when {
@@ -110,12 +113,19 @@ private fun HeartAppRoot(
                     onAvatarPicked = profileViewModel::uploadAvatar,
                     onSignOut = {
                         showProfile = false
+                        contactsViewModel.reset()
                         authViewModel.signOut()
                     },
                     onBack = { showProfile = false }
                 )
             } else {
                 MainScreen(
+                    contactsState = contactsState,
+                    onLoadContacts = contactsViewModel::loadContacts,
+                    onSearchQueryChange = contactsViewModel::onSearchQueryChange,
+                    onSearch = contactsViewModel::searchUsers,
+                    onAddContact = contactsViewModel::addContact,
+                    onRemoveContact = contactsViewModel::removeContact,
                     onOpenProfile = { showProfile = true },
                     onOpenSettings = { showProfile = true }
                 )
