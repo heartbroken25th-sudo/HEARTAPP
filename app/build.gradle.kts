@@ -58,13 +58,14 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
 
-    // Supabase Auth + Postgrest + Storage
+    // Supabase modules
     implementation("io.github.jan-tennert.supabase:auth-kt:3.0.3")
     implementation("io.github.jan-tennert.supabase:postgrest-kt:3.0.3")
     implementation("io.github.jan-tennert.supabase:storage-kt:3.0.3")
+    implementation("io.github.jan-tennert.supabase:realtime-kt:3.0.3")
     implementation("io.ktor:ktor-client-okhttp:3.0.3")
 
-    // Image loading for profile pictures
+    // Image loading
     implementation("io.coil-kt:coil-compose:2.6.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
