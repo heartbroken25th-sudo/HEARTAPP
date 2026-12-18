@@ -13,6 +13,19 @@ data class Conversation(
 )
 
 @Serializable
+data class ConversationSummary(
+    @SerialName("conversation_id") val conversationId: String,
+    @SerialName("other_user_id") val otherUserId: String,
+    @SerialName("other_username") val otherUsername: String,
+    @SerialName("other_full_name") val otherFullName: String = "",
+    @SerialName("other_avatar_url") val otherAvatarUrl: String? = null,
+    @SerialName("last_message") val lastMessage: String? = null,
+    @SerialName("last_message_at") val lastMessageAt: String? = null,
+    @SerialName("last_sender_id") val lastSenderId: String? = null,
+    @SerialName("unread_count") val unreadCount: Long = 0L
+)
+
+@Serializable
 data class Message(
     val id: String,
     @SerialName("conversation_id") val conversationId: String,
