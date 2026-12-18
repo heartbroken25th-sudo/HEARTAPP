@@ -17,6 +17,8 @@ data class UserProfile(
     @SerialName("typing_at") val typingAt: String? = null,
     @SerialName("show_online") val showOnline: Boolean = true,
     @SerialName("show_last_seen") val showLastSeen: Boolean = true,
+    @SerialName("show_avatar") val showAvatar: Boolean = true,
+    @SerialName("show_about") val showAbout: Boolean = true,
     @SerialName("created_at") val createdAt: String? = null
 )
 
