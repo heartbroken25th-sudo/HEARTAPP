@@ -30,7 +30,11 @@ data class Message(
     val id: String,
     @SerialName("conversation_id") val conversationId: String,
     @SerialName("sender_id") val senderId: String,
-    val content: String,
+    val content: String = "",
+    @SerialName("message_type") val messageType: String = "text",
+    @SerialName("media_url") val mediaUrl: String? = null,
+    @SerialName("media_mime") val mediaMime: String? = null,
+    @SerialName("media_name") val mediaName: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("read_at") val readAt: String? = null
 )
