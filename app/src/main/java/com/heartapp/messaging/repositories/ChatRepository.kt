@@ -12,10 +12,13 @@ import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.decodeRecord
 import io.github.jan.supabase.realtime.postgresChangeFlow
 import io.github.jan.supabase.realtime.realtime
+import io.github.jan.supabase.storage.storage
+import io.ktor.http.ContentType
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
@@ -28,6 +31,7 @@ class ChatRepository {
 
     private val postgrest get() = SupabaseClientProvider.client.postgrest
     private val realtime get() = SupabaseClientProvider.client.realtime
+    private val storage get() = SupabaseClientProvider.client.storage
 
     suspend fun getMyConversations(): List<ConversationSummary> {
         return try {
@@ -103,11 +107,69 @@ class ChatRepository {
                     put("conversation_id", conversationId)
                     put("sender_id", senderId)
                     put("content", clean)
+                    put("message_type", "text")
                 }
             )
             ChatOperationResult.Success("Sent")
         } catch (e: Exception) {
             ChatOperationResult.Error(e.message ?: "Could not send message")
+        }
+    }
+
+    suspend fun uploadChatMedia(
+        userId: String,
+        bytes: ByteArray,
+        extension: String
+    ): String? {
+        return try {
+            val bucket = storage.from(SupabaseClientProvider.CHAT_MEDIA_BUCKET)
+            val fileName = "${UUID.randomUUID()}.$extension"
+            val path = "$userId/$fileName"
+
+            val contentType = when (extension.lowercase()) {
+                "png" -> ContentType.Image.PNG
+                "webp" -> ContentType("image", "webp")
+                else -> ContentType.Image.JPEG
+            }
+
+            bucket.upload(
+                path = path,
+                data = bytes
+            ) {
+                upsert = true
+                this.contentType = contentType
+            }
+
+            bucket.publicUrl(path)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun sendMediaMessage(
+        conversationId: String,
+        senderId: String,
+        mediaUrl: String,
+        mediaMime: String,
+        mediaName: String,
+        caption: String,
+        messageType: String
+    ): ChatOperationResult {
+        return try {
+            postgrest["messages"].insert(
+                buildJsonObject {
+                    put("conversation_id", conversationId)
+                    put("sender_id", senderId)
+                    put("content", caption)
+                    put("message_type", messageType)
+                    put("media_url", mediaUrl)
+                    put("media_mime", mediaMime)
+                    put("media_name", mediaName)
+                }
+            )
+            ChatOperationResult.Success("Sent")
+        } catch (e: Exception) {
+            ChatOperationResult.Error(e.message ?: "Could not send media message")
         }
     }
 
