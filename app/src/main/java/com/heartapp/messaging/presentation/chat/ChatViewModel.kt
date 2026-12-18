@@ -34,7 +34,8 @@ class ChatViewModel(
     private val _uiState = MutableStateFlow(ChatUiState())
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
 
-    private var subscriptionJob: Job? = null
+    private var insertJob: Job? = null
+    private var updateJob: Job? = null
     private var subscribedConversationId: String? = null
 
     fun openChat(otherUser: UserProfile) {
@@ -75,23 +76,40 @@ class ChatViewModel(
     }
 
     private fun subscribe(conversationId: String) {
-        subscriptionJob = chatRepository.subscribeToMessages(
+        insertJob = chatRepository.subscribeToMessages(
             conversationId = conversationId,
             scope = viewModelScope
         ) { newMessage ->
             addMessage(newMessage)
         }
+
+        updateJob = chatRepository.subscribeToMessageUpdates(
+            conversationId = conversationId,
+            scope = viewModelScope
+        ) { updatedMessage ->
+            replaceMessage(updatedMessage)
+        }
+
         subscribedConversationId = conversationId
     }
 
     private fun cleanupSubscription() {
-        subscriptionJob?.cancel()
-        subscriptionJob = null
+        insertJob?.cancel()
+        updateJob?.cancel()
+        insertJob = null
+        updateJob = null
+
         subscribedConversationId?.let { convId ->
             viewModelScope.launch {
                 try {
                     SupabaseClientProvider.client.realtime
                         .channel("messages:$convId")
+                        .unsubscribe()
+                } catch (_: Exception) {
+                }
+                try {
+                    SupabaseClientProvider.client.realtime
+                        .channel("messages-updates:$convId")
                         .unsubscribe()
                 } catch (_: Exception) {
                 }
@@ -106,6 +124,14 @@ class ChatViewModel(
             val updated = (current + message).sortedBy { it.createdAt ?: "" }
             _uiState.value = _uiState.value.copy(messages = updated)
         }
+    }
+
+    private fun replaceMessage(updatedMessage: Message) {
+        val current = _uiState.value.messages
+        val newList = current.map { msg ->
+            if (msg.id == updatedMessage.id) updatedMessage else msg
+        }
+        _uiState.value = _uiState.value.copy(messages = newList)
     }
 
     fun onInputChange(value: String) {
