@@ -43,6 +43,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.heartapp.messaging.models.Message
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 private val ObsidianBlack = Color(0xFF000000)
 private val SurfaceBlack = Color(0xFF121212)
@@ -127,8 +131,17 @@ fun ChatScreen(
                     fontSize = 15.sp
                 )
                 Text(
-                    text = "@${otherUser?.username ?: ""}",
-                    color = Color(0xFFAAAAAA),
+                    text = presenceSubtitle(
+                        otherUsername = otherUser?.username ?: "",
+                        isTyping = state.otherIsTyping,
+                        isOnline = state.otherIsOnline,
+                        lastSeen = state.otherLastSeen
+                    ),
+                    color = when {
+                        state.otherIsTyping -> NeonGreen
+                        state.otherIsOnline -> NeonGreen
+                        else -> Color(0xFFAAAAAA)
+                    },
                     fontSize = 12.sp
                 )
             }
@@ -291,6 +304,20 @@ private fun MessageBubble(
     }
 }
 
+private fun presenceSubtitle(
+    otherUsername: String,
+    isTyping: Boolean,
+    isOnline: Boolean,
+    lastSeen: String?
+): String {
+    if (isTyping) return "typing…"
+    if (isOnline) return "Online"
+    if (!lastSeen.isNullOrBlank()) {
+        return formatLastSeen(lastSeen)
+    }
+    return "@$otherUsername"
+}
+
 private fun formatTime(isoTimestamp: String?): String {
     if (isoTimestamp == null) return ""
     return try {
@@ -298,5 +325,21 @@ private fun formatTime(isoTimestamp: String?): String {
         if (timePart.length == 5 && timePart.contains(":")) timePart else ""
     } catch (_: Exception) {
         ""
+    }
+}
+
+private fun formatLastSeen(isoTimestamp: String): String {
+    return try {
+        val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
+        parser.timeZone = TimeZone.getTimeZone("UTC")
+        val date = parser.parse(isoTimestamp) ?: return "Last seen recently"
+        val timeFormat = SimpleDateFormat("HH:mm", Locale.US)
+        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val today = dateFormat.format(Date())
+        val seenDay = dateFormat.format(date)
+        val seenTime = timeFormat.format(date)
+        if (seenDay == today) "Last seen today at $seenTime" else "Last seen $seenDay at $seenTime"
+    } catch (_: Exception) {
+        "Last seen recently"
     }
 }
