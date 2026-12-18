@@ -4,8 +4,22 @@ import com.heartapp.messaging.models.ProfileUpdateResult
 import com.heartapp.messaging.models.UserProfile
 import com.heartapp.messaging.services.SupabaseClientProvider
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.realtime.PostgresAction
+import io.github.jan.supabase.realtime.channel
+import io.github.jan.supabase.realtime.decodeRecord
+import io.github.jan.supabase.realtime.postgresChangeFlow
+import io.github.jan.supabase.realtime.realtime
 import io.github.jan.supabase.storage.storage
 import io.ktor.http.ContentType
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -13,6 +27,7 @@ class ProfileRepository {
 
     private val postgrest get() = SupabaseClientProvider.client.postgrest
     private val storage get() = SupabaseClientProvider.client.storage
+    private val realtime get() = SupabaseClientProvider.client.realtime
 
     suspend fun isUsernameAvailable(username: String): Boolean {
         return try {
@@ -109,5 +124,86 @@ class ProfileRepository {
         } catch (e: Exception) {
             ProfileUpdateResult.Error(e.message ?: "Could not upload profile picture")
         }
+    }
+
+    suspend fun setOnlineStatus(userId: String, online: Boolean) {
+        try {
+            val timestamp = currentUtcIso()
+            postgrest["profiles"].update(
+                {
+                    set("online", online)
+                    set("last_seen", timestamp)
+                    if (!online) {
+                        set("typing_conversation_id", "")
+                    }
+                }
+            ) {
+                filter { eq("id", userId) }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    suspend fun setTyping(userId: String, conversationId: String) {
+        try {
+            val timestamp = currentUtcIso()
+            postgrest["profiles"].update(
+                {
+                    set("typing_conversation_id", conversationId)
+                    set("typing_at", timestamp)
+                }
+            ) {
+                filter { eq("id", userId) }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    suspend fun clearTyping(userId: String) {
+        try {
+            postgrest["profiles"].update(
+                {
+                    set("typing_conversation_id", "")
+                }
+            ) {
+                filter { eq("id", userId) }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    fun subscribeToProfileUpdates(
+        channelName: String,
+        scope: CoroutineScope,
+        onProfileUpdated: (UserProfile) -> Unit
+    ): Job {
+        val channel = realtime.channel(channelName)
+        val job = channel
+            .postgresChangeFlow<PostgresAction.Update>(schema = "public") {
+                table = "profiles"
+            }
+            .onEach { action ->
+                try {
+                    val profile = action.decodeRecord<UserProfile>()
+                    onProfileUpdated(profile)
+                } catch (_: Exception) {
+                }
+            }
+            .launchIn(scope)
+
+        scope.launch {
+            try {
+                channel.subscribe()
+            } catch (_: Exception) {
+            }
+        }
+
+        return job
+    }
+
+    private fun currentUtcIso(): String {
+        val formatter = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)
+        formatter.timeZone = TimeZone.getTimeZone("UTC")
+        return formatter.format(Date())
     }
 }
