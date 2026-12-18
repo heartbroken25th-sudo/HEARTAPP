@@ -1,5 +1,9 @@
 package com.heartapp.messaging.presentation.chat
 
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -62,10 +69,25 @@ fun ChatScreen(
     state: ChatUiState,
     onInputChange: (String) -> Unit,
     onSend: () -> Unit,
+    onImagePicked: (ByteArray, String, String) -> Unit,
     onBack: () -> Unit
 ) {
     val otherUser = state.otherUser
     val listState = rememberLazyListState()
+    val context = LocalContext.current
+
+    val imagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val bytes = readUriBytes(context, uri)
+            val mimeType = context.contentResolver.getType(uri) ?: "image/jpeg"
+            val fileName = uri.lastPathSegment?.substringAfterLast('/') ?: "image"
+            if (bytes != null && bytes.isNotEmpty()) {
+                onImagePicked(bytes, mimeType, fileName)
+            }
+        }
+    }
 
     LaunchedEffect(state.messages.size) {
         if (state.messages.isNotEmpty()) {
@@ -207,6 +229,17 @@ fun ChatScreen(
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            IconButton(
+                onClick = { imagePicker.launch("image/*") },
+                enabled = !state.isSending
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = "Attach photo",
+                    tint = if (state.isSending) Color(0xFF555555) else MetallicGold
+                )
+            }
+
             OutlinedTextField(
                 value = state.inputText,
                 onValueChange = onInputChange,
@@ -252,11 +285,23 @@ fun ChatScreen(
     }
 }
 
+private fun readUriBytes(context: Context, uri: Uri): ByteArray? {
+    return try {
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            stream.readBytes()
+        }
+    } catch (_: Exception) {
+        null
+    }
+}
+
 @Composable
 private fun MessageBubble(
     message: Message,
     isMine: Boolean
 ) {
+    val isImage = message.messageType == "image" && !message.mediaUrl.isNullOrBlank()
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start
@@ -275,11 +320,32 @@ private fun MessageBubble(
                 )
                 .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
-            Text(
-                text = message.content,
-                color = if (isMine) ObsidianBlack else Color.White,
-                fontSize = 15.sp
-            )
+            if (isImage) {
+                AsyncImage(
+                    model = message.mediaUrl,
+                    contentDescription = "Photo message",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .widthIn(max = 240.dp)
+                        .heightIn(min = 120.dp, max = 260.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                )
+                if (message.content.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = message.content,
+                        color = if (isMine) ObsidianBlack else Color.White,
+                        fontSize = 15.sp
+                    )
+                }
+            } else {
+                Text(
+                    text = message.content,
+                    color = if (isMine) ObsidianBlack else Color.White,
+                    fontSize = 15.sp
+                )
+            }
+
             Spacer(modifier = Modifier.height(4.dp))
             Row(
                 modifier = Modifier.align(Alignment.End),
