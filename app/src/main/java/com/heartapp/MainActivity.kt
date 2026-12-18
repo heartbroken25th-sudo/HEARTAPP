@@ -34,6 +34,7 @@ import com.heartapp.messaging.presentation.auth.AuthScreen
 import com.heartapp.messaging.presentation.auth.AuthViewModel
 import com.heartapp.messaging.presentation.chat.ChatScreen
 import com.heartapp.messaging.presentation.chat.ChatViewModel
+import com.heartapp.messaging.presentation.chat.ConversationsViewModel
 import com.heartapp.messaging.presentation.contacts.ContactsViewModel
 import com.heartapp.messaging.presentation.main.MainScreen
 import com.heartapp.messaging.presentation.profile.ProfileScreen
@@ -93,12 +94,14 @@ private fun HeartAppRoot(
     authViewModel: AuthViewModel = viewModel(),
     profileViewModel: ProfileViewModel = viewModel(),
     contactsViewModel: ContactsViewModel = viewModel(),
-    chatViewModel: ChatViewModel = viewModel()
+    chatViewModel: ChatViewModel = viewModel(),
+    conversationsViewModel: ConversationsViewModel = viewModel()
 ) {
     val authState by authViewModel.uiState.collectAsState()
     val profileState by profileViewModel.uiState.collectAsState()
     val contactsState by contactsViewModel.uiState.collectAsState()
     val chatState by chatViewModel.uiState.collectAsState()
+    val conversationsState by conversationsViewModel.uiState.collectAsState()
     var showProfile by rememberSaveable { mutableStateOf(false) }
     var chatPartner by remember { mutableStateOf<UserProfile?>(null) }
 
@@ -123,6 +126,7 @@ private fun HeartAppRoot(
                         chatViewModel.closeChat()
                         chatPartner = null
                         contactsViewModel.reset()
+                        conversationsViewModel.reset()
                         authViewModel.signOut()
                     },
                     onBack = { showProfile = false }
@@ -135,17 +139,30 @@ private fun HeartAppRoot(
                     onBack = {
                         chatViewModel.closeChat()
                         chatPartner = null
+                        conversationsViewModel.loadConversations()
                     }
                 )
 
                 else -> MainScreen(
                     contactsState = contactsState,
+                    conversationsState = conversationsState,
                     onLoadContacts = contactsViewModel::loadContacts,
+                    onLoadConversations = conversationsViewModel::loadConversations,
                     onSearchQueryChange = contactsViewModel::onSearchQueryChange,
                     onSearch = contactsViewModel::searchUsers,
                     onAddContact = contactsViewModel::addContact,
                     onRemoveContact = contactsViewModel::removeContact,
                     onOpenChat = { profile ->
+                        chatViewModel.openChat(profile)
+                        chatPartner = profile
+                    },
+                    onOpenConversation = { summary ->
+                        val profile = UserProfile(
+                            id = summary.otherUserId,
+                            username = summary.otherUsername,
+                            fullName = summary.otherFullName,
+                            avatarUrl = summary.otherAvatarUrl
+                        )
                         chatViewModel.openChat(profile)
                         chatPartner = profile
                     },
