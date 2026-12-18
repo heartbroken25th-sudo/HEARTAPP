@@ -1,0 +1,16 @@
+{
+  "app_name": "HEARTAPP LIVE",
+  "announcement": "Remote configuration v2 is active. Changes apply automatically without reinstalling the APK.",
+  "maintenance_mode": false,
+  "maintenance_message": "HEARTAPP is undergoing scheduled maintenance. Please try again shortly.",
+  "registration_enabled": true,
+  "min_app_version": "1.0.0",
+  "features": {
+    "media_messages": true,
+    "voice_messages": true,
+    "calls": true,
+    "groups": true,
+    "status_updates": true,
+    "communities": true
+  }
+}
