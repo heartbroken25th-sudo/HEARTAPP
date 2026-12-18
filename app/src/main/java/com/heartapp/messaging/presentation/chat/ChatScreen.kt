@@ -67,6 +67,7 @@ private val TickGrey = Color(0xFF666666)
 @Composable
 fun ChatScreen(
     state: ChatUiState,
+    mediaEnabled: Boolean = true,
     onInputChange: (String) -> Unit,
     onSend: () -> Unit,
     onImagePicked: (ByteArray, String, String) -> Unit,
@@ -229,15 +230,17 @@ fun ChatScreen(
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
-                onClick = { imagePicker.launch("image/*") },
-                enabled = !state.isSending
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = "Attach photo",
-                    tint = if (state.isSending) Color(0xFF555555) else MetallicGold
-                )
+            if (mediaEnabled) {
+                IconButton(
+                    onClick = { imagePicker.launch("image/*") },
+                    enabled = !state.isSending
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = "Attach photo",
+                        tint = if (state.isSending) Color(0xFF555555) else MetallicGold
+                    )
+                }
             }
 
             OutlinedTextField(
