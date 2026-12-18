@@ -15,6 +15,7 @@ object SupabaseClientProvider {
     const val AUTH_HOST = "auth-callback"
     const val AUTH_REDIRECT_URL = "$AUTH_SCHEME://$AUTH_HOST"
     const val AVATAR_BUCKET = "avatars"
+    const val CHAT_MEDIA_BUCKET = "chat-media"
 
     val client: SupabaseClient by lazy {
         createSupabaseClient(
