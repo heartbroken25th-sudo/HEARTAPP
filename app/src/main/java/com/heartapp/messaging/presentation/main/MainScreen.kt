@@ -1,6 +1,7 @@
 package com.heartapp.messaging.presentation.main
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,6 +76,7 @@ fun MainScreen(
     onSearch: () -> Unit,
     onAddContact: (UserProfile) -> Unit,
     onRemoveContact: (UserProfile) -> Unit,
+    onOpenChat: (UserProfile) -> Unit,
     onOpenProfile: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
@@ -166,7 +168,8 @@ fun MainScreen(
                     onSearchQueryChange = onSearchQueryChange,
                     onSearch = onSearch,
                     onAddContact = onAddContact,
-                    onRemoveContact = onRemoveContact
+                    onRemoveContact = onRemoveContact,
+                    onOpenChat = onOpenChat
                 )
                 1 -> TabPlaceholder(
                     title = "UPDATES",
@@ -201,7 +204,8 @@ private fun ChatsTab(
     onSearchQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
     onAddContact: (UserProfile) -> Unit,
-    onRemoveContact: (UserProfile) -> Unit
+    onRemoveContact: (UserProfile) -> Unit,
+    onOpenChat: (UserProfile) -> Unit
 ) {
     LaunchedEffect(Unit) {
         onLoadContacts()
@@ -314,7 +318,10 @@ private fun ChatsTab(
                         actionLabel = if (alreadyAdded) "ADDED" else "ADD",
                         actionEnabled = !alreadyAdded,
                         actionColor = NeonGreen,
-                        onAction = { onAddContact(profile) }
+                        onAction = { onAddContact(profile) },
+                        onRowClick = if (alreadyAdded) {
+                            { onOpenChat(profile) }
+                        } else null
                     )
                 }
             }
@@ -365,7 +372,8 @@ private fun ChatsTab(
                             actionLabel = "REMOVE",
                             actionEnabled = true,
                             actionColor = ErrorRed,
-                            onAction = { onRemoveContact(profile) }
+                            onAction = { onRemoveContact(profile) },
+                            onRowClick = { onOpenChat(profile) }
                         )
                     }
                 }
@@ -380,12 +388,16 @@ private fun UserRow(
     actionLabel: String,
     actionEnabled: Boolean,
     actionColor: Color,
-    onAction: () -> Unit
+    onAction: () -> Unit,
+    onRowClick: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(SurfaceBlack, RoundedCornerShape(12.dp))
+            .let { base ->
+                if (onRowClick != null) base.clickable(onClick = onRowClick) else base
+            }
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
