@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -116,7 +117,6 @@ class ChatRepository {
                 filter {
                     eq("conversation_id", conversationId)
                     neq("sender_id", currentUserId)
-                    exact("read_at", null)
                 }
             }
         } catch (_: Exception) {
