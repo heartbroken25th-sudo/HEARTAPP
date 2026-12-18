@@ -50,6 +50,8 @@ private val BubbleDark = Color(0xFF1E1E1E)
 private val MetallicGold = Color(0xFFFFD700)
 private val NeonGreen = Color(0xFF39FF14)
 private val ErrorRed = Color(0xFFFF5252)
+private val TickBlue = Color(0xFF34B7F1)
+private val TickGrey = Color(0xFF666666)
 
 @Composable
 fun ChatScreen(
@@ -266,12 +268,25 @@ private fun MessageBubble(
                 fontSize = 15.sp
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = formatTime(message.createdAt),
-                color = if (isMine) Color(0xFF555555) else Color(0xFF888888),
-                fontSize = 10.sp,
-                modifier = Modifier.align(Alignment.End)
-            )
+            Row(
+                modifier = Modifier.align(Alignment.End),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = formatTime(message.createdAt),
+                    color = if (isMine) Color(0xFF555555) else Color(0xFF888888),
+                    fontSize = 10.sp
+                )
+                if (isMine) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "✓✓",
+                        color = if (message.readAt != null) TickBlue else TickGrey,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         }
     }
 }
