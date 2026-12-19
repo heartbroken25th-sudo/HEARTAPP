@@ -6,6 +6,7 @@ import com.heartapp.messaging.models.ChatOperationResult
 import com.heartapp.messaging.models.Message
 import com.heartapp.messaging.models.UserProfile
 import com.heartapp.messaging.repositories.ChatRepository
+import com.heartapp.messaging.repositories.ModerationRepository
 import com.heartapp.messaging.repositories.ProfileRepository
 import com.heartapp.messaging.services.SupabaseClientProvider
 import io.github.jan.supabase.auth.auth
@@ -29,6 +30,7 @@ data class ChatUiState(
     val otherIsOnline: Boolean = false,
     val otherLastSeen: String? = null,
     val otherIsTyping: Boolean = false,
+    val isBlocked: Boolean = false,
     val conversationId: String? = null,
     val messages: List<Message> = emptyList(),
     val inputText: String = "",
@@ -38,7 +40,8 @@ data class ChatUiState(
 
 class ChatViewModel(
     private val chatRepository: ChatRepository = ChatRepository(),
-    private val profileRepository: ProfileRepository = ProfileRepository()
+    private val profileRepository: ProfileRepository = ProfileRepository(),
+    private val moderationRepository: ModerationRepository = ModerationRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChatUiState())
@@ -66,10 +69,13 @@ class ChatViewModel(
         viewModelScope.launch {
             profileRepository.setOnlineStatus(currentUserId, true)
 
+            val blocked = moderationRepository.isBlockedBetween(currentUserId, otherUser.id)
+
             val conversation = chatRepository.getOrCreateConversation(currentUserId, otherUser.id)
             if (conversation == null) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
+                    isBlocked = blocked,
                     errorMessage = "Could not start conversation"
                 )
                 return@launch
@@ -78,11 +84,15 @@ class ChatViewModel(
             val messages = chatRepository.getMessages(conversation.id)
             _uiState.value = _uiState.value.copy(
                 isLoading = false,
+                isBlocked = blocked,
                 conversationId = conversation.id,
                 messages = messages
             )
 
-            chatRepository.markMessagesRead(conversation.id, currentUserId)
+            if (!blocked) {
+                chatRepository.markMessagesRead(conversation.id, currentUserId)
+            }
+
             subscribe(conversation.id, otherUser.id)
             startTypingExpiryLoop()
         }
@@ -209,6 +219,8 @@ class ChatViewModel(
             errorMessage = null
         )
 
+        if (_uiState.value.isBlocked) return
+
         val conversationId = _uiState.value.conversationId ?: return
         val currentUserId = _uiState.value.currentUserId ?: return
 
@@ -228,6 +240,12 @@ class ChatViewModel(
 
     fun sendMessage() {
         val state = _uiState.value
+        if (state.isBlocked) {
+            _uiState.value = state.copy(
+                errorMessage = "You cannot send messages while blocked"
+            )
+            return
+        }
         val conversationId = state.conversationId ?: return
         val senderId = state.currentUserId ?: return
         val content = state.inputText.trim()
@@ -269,6 +287,12 @@ class ChatViewModel(
         fileName: String
     ) {
         val state = _uiState.value
+        if (state.isBlocked) {
+            _uiState.value = state.copy(
+                errorMessage = "You cannot send media while blocked"
+            )
+            return
+        }
         val conversationId = state.conversationId ?: return
         val senderId = state.currentUserId ?: return
         if (state.isSending) return
