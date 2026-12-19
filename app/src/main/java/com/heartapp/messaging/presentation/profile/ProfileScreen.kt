@@ -30,6 +30,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -73,6 +75,7 @@ fun ProfileScreen(
     onAboutChange: (String) -> Unit,
     onPhoneChange: (String) -> Unit,
     onPhoneCountryChange: (Country) -> Unit,
+    onUpdatePrivacy: (Boolean, Boolean, Boolean, Boolean) -> Unit,
     onSave: () -> Unit,
     onResetFields: () -> Unit,
     onAvatarPicked: (ByteArray, String) -> Unit,
@@ -408,6 +411,67 @@ fun ProfileScreen(
                             fontSize = 13.sp
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    Text(
+                        text = "PRIVACY SETTINGS",
+                        color = MetallicGold,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.5.sp,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    PrivacyToggleRow(
+                        title = "Show online status",
+                        checked = state.showOnline,
+                        onCheckedChange = {
+                            onUpdatePrivacy(
+                                it,
+                                state.showLastSeen,
+                                state.showAvatar,
+                                state.showAbout
+                            )
+                        }
+                    )
+                    PrivacyToggleRow(
+                        title = "Show last seen",
+                        checked = state.showLastSeen,
+                        onCheckedChange = {
+                            onUpdatePrivacy(
+                                state.showOnline,
+                                it,
+                                state.showAvatar,
+                                state.showAbout
+                            )
+                        }
+                    )
+                    PrivacyToggleRow(
+                        title = "Show profile picture",
+                        checked = state.showAvatar,
+                        onCheckedChange = {
+                            onUpdatePrivacy(
+                                state.showOnline,
+                                state.showLastSeen,
+                                it,
+                                state.showAbout
+                            )
+                        }
+                    )
+                    PrivacyToggleRow(
+                        title = "Show about / bio",
+                        checked = state.showAbout,
+                        onCheckedChange = {
+                            onUpdatePrivacy(
+                                state.showOnline,
+                                state.showLastSeen,
+                                state.showAvatar,
+                                it
+                            )
+                        }
+                    )
                 } else {
                     ProfileField(
                         value = state.fullName,
@@ -515,6 +579,37 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+}
+
+@Composable
+private fun PrivacyToggleRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            color = Color.White,
+            fontSize = 14.sp,
+            modifier = Modifier.weight(1f)
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = ObsidianBlack,
+                checkedTrackColor = NeonGreen,
+                uncheckedThumbColor = Color(0xFF888888),
+                uncheckedTrackColor = SurfaceBlack
+            )
+        )
     }
 }
 
