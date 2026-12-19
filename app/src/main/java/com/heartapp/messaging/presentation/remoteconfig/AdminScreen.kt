@@ -1,6 +1,8 @@
 package com.heartapp.messaging.presentation.remoteconfig
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,19 +12,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,19 +35,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.heartapp.messaging.models.RemoteConfigHistoryRow
-
-private val ObsidianBlack = Color(0xFF000000)
-private val SurfaceBlack = Color(0xFF121212)
-private val MetallicGold = Color(0xFFFFD700)
-private val NeonGreen = Color(0xFF39FF14)
-private val ErrorRed = Color(0xFFFF5252)
-private val MutedText = Color(0xFFAAAAAA)
+import com.heartapp.messaging.presentation.theme.HeartBackground
+import com.heartapp.messaging.presentation.theme.HeartBrushes
+import com.heartapp.messaging.presentation.theme.HeartColors
+import com.heartapp.messaging.presentation.theme.HeartGlassCard
+import com.heartapp.messaging.presentation.theme.HeartGlowButton
+import com.heartapp.messaging.presentation.theme.HeartSectionHeader
+import com.heartapp.messaging.presentation.theme.HeartToggle
+import com.heartapp.messaging.presentation.theme.PillShape
 
 @Composable
 fun AdminScreen(
@@ -104,207 +109,294 @@ fun AdminScreen(
         communities = state.config.features.communities
     }
 
-    val backgroundBrush = Brush.verticalGradient(
-        colors = listOf(ObsidianBlack, Color(0xFF0A0A0A), ObsidianBlack)
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(backgroundBrush)
-    ) {
+    HeartBackground {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp)
+                .padding(horizontal = 16.dp)
         ) {
+            // Top header
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                TextButton(onClick = onBack) {
-                    Text("← Back", color = NeonGreen, fontWeight = FontWeight.SemiBold)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(PillShape)
+                        .clickable(onClick = onBack)
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = HeartColors.CyanGlow,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Back",
+                        color = HeartColors.TextWhite,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
-                TextButton(onClick = {
-                    onClearMessages()
-                    onRefresh()
-                }) {
-                    Text("Refresh", color = MetallicGold, fontWeight = FontWeight.SemiBold)
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(HeartColors.GlassNavy)
+                            .border(1.2.dp, HeartBrushes.cyanToPurpleBorder, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Settings,
+                            contentDescription = "Admin",
+                            tint = HeartColors.CyanGlow,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "ADMIN",
+                        color = HeartColors.TextWhite,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 2.sp
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(HeartColors.GlassNavy)
+                        .border(1.2.dp, HeartBrushes.cyanToPurpleBorder, CircleShape)
+                        .clickable {
+                            onClearMessages()
+                            onRefresh()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Refresh,
+                        contentDescription = "Refresh config",
+                        tint = HeartColors.TextWhite,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
 
-            Text(
-                text = "ADMIN CONTROL CENTRE",
-                color = MetallicGold,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 2.sp
-            )
-            Text(
-                text = "Active Remote Config: v${state.version}",
-                color = MutedText,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            SectionTitle("APPLICATION SETTINGS")
-
-            AdminField(value = appName, onValueChange = { appName = it }, label = "App name")
-            Spacer(modifier = Modifier.height(10.dp))
-            AdminField(value = announcement, onValueChange = { announcement = it }, label = "Announcement")
-            Spacer(modifier = Modifier.height(10.dp))
-            AdminField(value = maintenanceMessage, onValueChange = { maintenanceMessage = it }, label = "Maintenance message")
-            Spacer(modifier = Modifier.height(10.dp))
-            AdminField(value = minAppVersion, onValueChange = { minAppVersion = it }, label = "Min app version")
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            ToggleRow(
-                title = "Maintenance Mode",
-                subtitle = "Blocks non-admin users while active",
-                checked = maintenanceMode,
-                onCheckedChange = { maintenanceMode = it }
-            )
-
-            ToggleRow(
-                title = "Registration Enabled",
-                subtitle = "Allow new users to create accounts",
-                checked = registrationEnabled,
-                onCheckedChange = { registrationEnabled = it }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-            SectionTitle("FEATURE FLAGS")
-
-            ToggleRow(
-                title = "Media Messages",
-                subtitle = "Allow photo sending in chats",
-                checked = mediaMessages,
-                onCheckedChange = { mediaMessages = it }
-            )
-            ToggleRow(
-                title = "Voice Messages",
-                subtitle = "Voice note capability",
-                checked = voiceMessages,
-                onCheckedChange = { voiceMessages = it }
-            )
-            ToggleRow(
-                title = "Calls",
-                subtitle = "Voice and video calls",
-                checked = calls,
-                onCheckedChange = { calls = it }
-            )
-            ToggleRow(
-                title = "Groups",
-                subtitle = "Group chats",
-                checked = groups,
-                onCheckedChange = { groups = it }
-            )
-            ToggleRow(
-                title = "Status Updates",
-                subtitle = "24-hour status updates",
-                checked = statusUpdates,
-                onCheckedChange = { statusUpdates = it }
-            )
-            ToggleRow(
-                title = "Communities",
-                subtitle = "Communities and Channels",
-                checked = communities,
-                onCheckedChange = { communities = it }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            AdminField(
-                value = note,
-                onValueChange = { note = it },
-                label = "Publish note (optional)"
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Button(
-                onClick = {
-                    onPublish(
-                        appName,
-                        announcement,
-                        maintenanceMode,
-                        maintenanceMessage,
-                        registrationEnabled,
-                        minAppVersion,
-                        mediaMessages,
-                        voiceMessages,
-                        calls,
-                        groups,
-                        statusUpdates,
-                        communities,
-                        note
-                    )
-                    note = ""
-                },
+            // Active version pill
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MetallicGold,
-                    contentColor = ObsidianBlack
-                )
+                    .clip(PillShape)
+                    .background(HeartColors.GlassNavy)
+                    .border(1.2.dp, HeartBrushes.cyanToPurpleBorder, PillShape)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("PUBLISH REMOTE CONFIG", fontWeight = FontWeight.Bold)
+                Text(
+                    text = "ADMIN CONTROL CENTRE",
+                    color = HeartColors.CyanGlow,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.5.sp
+                )
+                Text(
+                    text = "Config v${state.version}",
+                    color = HeartColors.TextWhite,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Application settings card
+            HeartGlassCard(contentPadding = 16) {
+                HeartSectionHeader(title = "Application Settings")
+                Spacer(modifier = Modifier.height(12.dp))
+
+                AdminField(value = appName, onValueChange = { appName = it }, label = "App name")
+                Spacer(modifier = Modifier.height(10.dp))
+                AdminField(value = announcement, onValueChange = { announcement = it }, label = "Announcement")
+                Spacer(modifier = Modifier.height(10.dp))
+                AdminField(
+                    value = maintenanceMessage,
+                    onValueChange = { maintenanceMessage = it },
+                    label = "Maintenance message"
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                AdminField(
+                    value = minAppVersion,
+                    onValueChange = { minAppVersion = it },
+                    label = "Min app version"
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                AdminToggleRow(
+                    title = "Maintenance Mode",
+                    subtitle = "Blocks non-admin users while active",
+                    checked = maintenanceMode,
+                    onCheckedChange = { maintenanceMode = it }
+                )
+
+                AdminToggleRow(
+                    title = "Registration Enabled",
+                    subtitle = "Allow new users to create accounts",
+                    checked = registrationEnabled,
+                    onCheckedChange = { registrationEnabled = it }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Feature flags card
+            HeartGlassCard(contentPadding = 16) {
+                HeartSectionHeader(title = "Feature Flags")
+                Spacer(modifier = Modifier.height(10.dp))
+
+                AdminToggleRow(
+                    title = "Media Messages",
+                    subtitle = "Allow photo sending in chats",
+                    checked = mediaMessages,
+                    onCheckedChange = { mediaMessages = it }
+                )
+                AdminToggleRow(
+                    title = "Voice Messages",
+                    subtitle = "Voice note capability",
+                    checked = voiceMessages,
+                    onCheckedChange = { voiceMessages = it }
+                )
+                AdminToggleRow(
+                    title = "Calls",
+                    subtitle = "Voice and video calls",
+                    checked = calls,
+                    onCheckedChange = { calls = it }
+                )
+                AdminToggleRow(
+                    title = "Groups",
+                    subtitle = "Group chats",
+                    checked = groups,
+                    onCheckedChange = { groups = it }
+                )
+                AdminToggleRow(
+                    title = "Status Updates",
+                    subtitle = "24-hour status updates",
+                    checked = statusUpdates,
+                    onCheckedChange = { statusUpdates = it }
+                )
+                AdminToggleRow(
+                    title = "Communities",
+                    subtitle = "Communities and Channels",
+                    checked = communities,
+                    onCheckedChange = { communities = it }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Publish card
+            HeartGlassCard(contentPadding = 16) {
+                HeartSectionHeader(title = "Publish Remote Config")
+                Spacer(modifier = Modifier.height(10.dp))
+
+                AdminField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = "Publish note (optional)"
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                HeartGlowButton(
+                    text = "PUBLISH REMOTE CONFIG",
+                    icon = Icons.Filled.Check,
+                    onClick = {
+                        onPublish(
+                            appName,
+                            announcement,
+                            maintenanceMode,
+                            maintenanceMessage,
+                            registrationEnabled,
+                            minAppVersion,
+                            mediaMessages,
+                            voiceMessages,
+                            calls,
+                            groups,
+                            statusUpdates,
+                            communities,
+                            note
+                        )
+                        note = ""
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    filled = true
+                )
             }
 
             if (state.errorMessage != null) {
                 Spacer(modifier = Modifier.height(10.dp))
-                Text(text = state.errorMessage, color = ErrorRed, fontSize = 13.sp)
+                Text(
+                    text = state.errorMessage,
+                    color = HeartColors.ErrorRed,
+                    fontSize = 13.sp,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
             }
+
             if (state.successMessage != null) {
                 Spacer(modifier = Modifier.height(10.dp))
-                Text(text = state.successMessage, color = NeonGreen, fontSize = 13.sp)
+                Text(
+                    text = state.successMessage,
+                    color = HeartColors.OnlineGreen,
+                    fontSize = 13.sp,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
-            SectionTitle("CONFIG HISTORY & ROLLBACK")
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // History & rollback
+            HeartSectionHeader(title = "Config History & Rollback")
+
+            Spacer(modifier = Modifier.height(10.dp))
 
             if (state.history.isEmpty()) {
-                Text(
-                    text = "No history loaded yet.",
-                    color = MutedText,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
+                HeartGlassCard(contentPadding = 16) {
+                    Text(
+                        text = "No history loaded yet.",
+                        color = HeartColors.TextSoftGrey,
+                        fontSize = 13.sp
+                    )
+                }
             } else {
                 state.history.forEach { row ->
-                    HistoryRow(
+                    HistoryGlassRow(
                         row = row,
                         onRollback = { onRollback(row.version) }
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                 }
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(28.dp))
         }
     }
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        color = MetallicGold,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.5.sp,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
-}
-
-@Composable
-private fun ToggleRow(
+private fun AdminToggleRow(
     title: String,
     subtitle: String,
     checked: Boolean,
@@ -317,18 +409,21 @@ private fun ToggleRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Text(text = subtitle, color = MutedText, fontSize = 12.sp)
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = ObsidianBlack,
-                checkedTrackColor = NeonGreen,
-                uncheckedThumbColor = Color(0xFF888888),
-                uncheckedTrackColor = SurfaceBlack
+            Text(
+                text = title,
+                color = HeartColors.TextWhite,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp
             )
+            Text(
+                text = subtitle,
+                color = HeartColors.TextSoftGrey,
+                fontSize = 12.sp
+            )
+        }
+        HeartToggle(
+            checked = checked,
+            onCheckedChange = onCheckedChange
         )
     }
 }
@@ -344,67 +439,73 @@ private fun AdminField(
         onValueChange = onValueChange,
         label = { Text(label) },
         singleLine = true,
+        shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth(),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = Color.White,
-            unfocusedTextColor = Color.White,
-            focusedContainerColor = SurfaceBlack,
-            unfocusedContainerColor = SurfaceBlack,
-            focusedBorderColor = MetallicGold,
-            unfocusedBorderColor = Color(0xFF333333),
-            focusedLabelColor = MetallicGold,
-            unfocusedLabelColor = MutedText,
-            cursorColor = MetallicGold
+            focusedTextColor = HeartColors.TextWhite,
+            unfocusedTextColor = HeartColors.TextWhite,
+            focusedContainerColor = HeartColors.GlassNavy,
+            unfocusedContainerColor = HeartColors.GlassNavy,
+            focusedBorderColor = HeartColors.CyanGlow,
+            unfocusedBorderColor = HeartColors.NeonPurple,
+            focusedLabelColor = HeartColors.CyanGlow,
+            unfocusedLabelColor = HeartColors.TextSoftGrey,
+            cursorColor = HeartColors.CyanGlow
         )
     )
 }
 
 @Composable
-private fun HistoryRow(
+private fun HistoryGlassRow(
     row: RemoteConfigHistoryRow,
     onRollback: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(SurfaceBlack, RoundedCornerShape(10.dp))
-            .padding(12.dp)
+    HeartGlassCard(
+        contentPadding = 14,
+        borderBrush = HeartBrushes.purpleToCyanBorder
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "v${row.version}",
-                color = MetallicGold,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp
-            )
-            OutlinedButton(
-                onClick = onRollback,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = NeonGreen)
-            ) {
-                Text("ROLLBACK", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "v${row.version}",
+                    color = HeartColors.CyanGlow,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "By: ${row.updatedBy}",
+                    color = HeartColors.TextSoftGrey,
+                    fontSize = 12.sp
+                )
+                if (row.note.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Note: ${row.note}",
+                        color = HeartColors.TextWhite,
+                        fontSize = 12.sp
+                    )
+                }
+                if (!row.createdAt.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = row.createdAt,
+                        color = HeartColors.TextMuted,
+                        fontSize = 11.sp
+                    )
+                }
             }
-        }
-        Text(
-            text = "By: ${row.updatedBy}",
-            color = MutedText,
-            fontSize = 12.sp
-        )
-        if (row.note.isNotBlank()) {
-            Text(
-                text = "Note: ${row.note}",
-                color = Color(0xFFCCCCCC),
-                fontSize = 12.sp
-            )
-        }
-        if (!row.createdAt.isNullOrBlank()) {
-            Text(
-                text = row.createdAt,
-                color = Color(0xFF777777),
-                fontSize = 11.sp
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            HeartGlowButton(
+                text = "ROLLBACK",
+                onClick = onRollback,
+                filled = false
             )
         }
     }
