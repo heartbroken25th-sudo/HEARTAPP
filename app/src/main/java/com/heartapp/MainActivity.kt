@@ -56,6 +56,8 @@ import com.heartapp.messaging.presentation.profile.ProfileScreen
 import com.heartapp.messaging.presentation.profile.ProfileViewModel
 import com.heartapp.messaging.presentation.remoteconfig.AdminScreen
 import com.heartapp.messaging.presentation.remoteconfig.RemoteConfigViewModel
+import com.heartapp.messaging.presentation.settings.SettingsScreen
+import com.heartapp.messaging.presentation.settings.SettingsViewModel
 import com.heartapp.messaging.presentation.theme.HeartBackground
 import com.heartapp.messaging.presentation.theme.HeartBrushes
 import com.heartapp.messaging.presentation.theme.HeartColors
@@ -144,7 +146,8 @@ private fun HeartAppRoot(
     chatViewModel: ChatViewModel = viewModel(),
     conversationsViewModel: ConversationsViewModel = viewModel(),
     remoteConfigViewModel: RemoteConfigViewModel = viewModel(),
-    otherProfileViewModel: OtherProfileViewModel = viewModel()
+    otherProfileViewModel: OtherProfileViewModel = viewModel(),
+    settingsViewModel: SettingsViewModel = viewModel()
 ) {
     val authState by authViewModel.uiState.collectAsState()
     val profileState by profileViewModel.uiState.collectAsState()
@@ -153,8 +156,10 @@ private fun HeartAppRoot(
     val conversationsState by conversationsViewModel.uiState.collectAsState()
     val remoteConfigState by remoteConfigViewModel.uiState.collectAsState()
     val otherProfileState by otherProfileViewModel.uiState.collectAsState()
+    val settingsState by settingsViewModel.uiState.collectAsState()
 
     var showProfile by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
     var showAdmin by rememberSaveable { mutableStateOf(false) }
     var bypassMaintenanceLogin by rememberSaveable { mutableStateOf(false) }
     var chatPartner by remember { mutableStateOf<UserProfile?>(null) }
@@ -181,6 +186,9 @@ private fun HeartAppRoot(
             bypassMaintenanceLogin = false
             otherUsernameToView = null
             otherProfileViewModel.clear()
+            showSettings = false
+            showProfile = false
+            showAdmin = false
         }
     }
 
@@ -247,6 +255,44 @@ private fun HeartAppRoot(
                     )
                 }
 
+                showSettings -> {
+                    BackHandler { showSettings = false }
+                    SettingsScreen(
+                        appName = config.appName.ifBlank { "HEARTAPP" },
+                        appVersion = BuildConfig.VERSION_NAME,
+                        isAdmin = remoteConfigState.isAdmin,
+                        fullName = profileState.fullName.ifBlank { null },
+                        username = profileState.username.ifBlank { null },
+                        email = profileState.email,
+                        avatarUrl = profileState.avatarUrl,
+                        settingsState = settingsState,
+                        onWallpaperChange = settingsViewModel::setWallpaper,
+                        onFontSizeChange = settingsViewModel::setFontSize,
+                        onBiometricChange = settingsViewModel::setBiometricLock,
+                        onOpenProfile = {
+                            showSettings = false
+                            showProfile = true
+                        },
+                        onOpenAdmin = {
+                            showSettings = false
+                            showAdmin = true
+                        },
+                        onBack = { showSettings = false },
+                        onSignOut = {
+                            showSettings = false
+                            showProfile = false
+                            showAdmin = false
+                            chatViewModel.closeChat()
+                            chatPartner = null
+                            otherUsernameToView = null
+                            otherProfileViewModel.clear()
+                            contactsViewModel.reset()
+                            conversationsViewModel.reset()
+                            authViewModel.signOut()
+                        }
+                    )
+                }
+
                 showProfile -> {
                     BackHandler { showProfile = false }
                     ProfileScreen(
@@ -263,6 +309,8 @@ private fun HeartAppRoot(
                         onAvatarPicked = profileViewModel::uploadAvatar,
                         onSignOut = {
                             showProfile = false
+                            showSettings = false
+                            showAdmin = false
                             chatViewModel.closeChat()
                             chatPartner = null
                             otherUsernameToView = null
@@ -307,6 +355,8 @@ private fun HeartAppRoot(
                     ChatScreen(
                         state = chatState,
                         mediaEnabled = config.features.mediaMessages,
+                        wallpaperStyle = settingsState.wallpaperStyle,
+                        fontSizeSp = settingsState.chatFontSizeSp,
                         onOpenOtherProfile = openOtherProfile,
                         onInputChange = chatViewModel::onInputChange,
                         onSend = chatViewModel::sendMessage,
@@ -346,7 +396,7 @@ private fun HeartAppRoot(
                     },
                     onOpenOtherProfile = openOtherProfile,
                     onOpenProfile = { showProfile = true },
-                    onOpenSettings = { showProfile = true },
+                    onOpenSettings = { showSettings = true },
                     onOpenAdmin = { showAdmin = true }
                 )
             }
