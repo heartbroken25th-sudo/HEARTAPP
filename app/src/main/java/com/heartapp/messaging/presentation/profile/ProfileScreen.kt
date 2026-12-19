@@ -7,6 +7,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,15 +25,26 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,26 +56,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.heartapp.messaging.presentation.components.Country
 import com.heartapp.messaging.presentation.components.CountryCodeSelector
 import com.heartapp.messaging.presentation.components.generateQrCodeBitmap
-
-private val ObsidianBlack = Color(0xFF000000)
-private val SurfaceBlack = Color(0xFF121212)
-private val MetallicGold = Color(0xFFFFD700)
-private val NeonGreen = Color(0xFF39FF14)
-private val ErrorRed = Color(0xFFFF5252)
+import com.heartapp.messaging.presentation.theme.HeartBackground
+import com.heartapp.messaging.presentation.theme.HeartBrushes
+import com.heartapp.messaging.presentation.theme.HeartColors
+import com.heartapp.messaging.presentation.theme.HeartGlassCard
+import com.heartapp.messaging.presentation.theme.HeartGlowButton
+import com.heartapp.messaging.presentation.theme.HeartSectionHeader
+import com.heartapp.messaging.presentation.theme.HeartToggle
+import com.heartapp.messaging.presentation.theme.PillShape
 
 private const val PROFILE_BASE_URL = "heartapp://u/"
 
@@ -110,10 +126,6 @@ fun ProfileScreen(
         }
     }
 
-    val backgroundBrush = Brush.verticalGradient(
-        colors = listOf(ObsidianBlack, Color(0xFF0A0A0A), ObsidianBlack)
-    )
-
     val cleanUsername = state.username.trim().lowercase()
     val profileLink = if (cleanUsername.isNotBlank()) {
         "$PROFILE_BASE_URL$cleanUsername"
@@ -128,11 +140,11 @@ fun ProfileScreen(
 
         AlertDialog(
             onDismissRequest = { showQrDialog = false },
-            containerColor = SurfaceBlack,
+            containerColor = HeartColors.CardSurface,
             title = {
                 Text(
                     text = "HEARTAPP QR Code",
-                    color = MetallicGold,
+                    color = HeartColors.CyanGlow,
                     fontWeight = FontWeight.Bold
                 )
             },
@@ -143,7 +155,7 @@ fun ProfileScreen(
                 ) {
                     Text(
                         text = "@$cleanUsername",
-                        color = NeonGreen,
+                        color = HeartColors.ElectricBlue,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp
                     )
@@ -152,7 +164,7 @@ fun ProfileScreen(
                         Box(
                             modifier = Modifier
                                 .size(260.dp)
-                                .background(Color.White, RoundedCornerShape(12.dp))
+                                .background(Color.White, RoundedCornerShape(14.dp))
                                 .padding(10.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -165,267 +177,393 @@ fun ProfileScreen(
                     } else {
                         Text(
                             text = "Could not generate QR code",
-                            color = ErrorRed,
+                            color = HeartColors.ErrorRed,
                             fontSize = 13.sp
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = profileLink,
-                        color = Color(0xFFAAAAAA),
+                        color = HeartColors.TextSoftGrey,
                         fontSize = 12.sp
                     )
                 }
             },
             confirmButton = {
                 TextButton(onClick = { showQrDialog = false }) {
-                    Text("Close", color = MetallicGold, fontWeight = FontWeight.SemiBold)
+                    Text("Close", color = HeartColors.CyanGlow, fontWeight = FontWeight.SemiBold)
                 }
             }
         )
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(backgroundBrush)
-    ) {
+    HeartBackground {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 16.dp)
         ) {
-            if (onBack != null) {
+            // Header
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Start
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(PillShape)
+                        .clickable(enabled = onBack != null) { onBack?.invoke() }
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
                 ) {
-                    TextButton(onClick = onBack) {
-                        Text(
-                            text = "← Back",
-                            color = NeonGreen,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = HeartColors.CyanGlow,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Back",
+                        color = HeartColors.TextWhite,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
-            } else {
-                Spacer(modifier = Modifier.height(16.dp))
-            }
 
-            Text(
-                text = "HEARTAPP",
-                color = MetallicGold,
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 6.sp
-            )
-            Text(
-                text = "Profile",
-                color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 4.dp)
-            )
+                Text(
+                    text = "HEARTAPP",
+                    color = HeartColors.TextWhite,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 2.sp
+                )
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            if (state.isLoading) {
-                CircularProgressIndicator(color = NeonGreen)
-                Spacer(modifier = Modifier.height(16.dp))
-            } else {
                 Box(
                     modifier = Modifier
-                        .size(110.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
-                        .background(SurfaceBlack),
+                        .background(HeartColors.GlassNavy)
+                        .border(1.2.dp, HeartBrushes.cyanToPurpleBorder, CircleShape)
+                        .clickable(enabled = !state.isLoading) {
+                            copyFeedback = null
+                            editing = !editing
+                        },
                     contentAlignment = Alignment.Center
                 ) {
-                    if (!state.avatarUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = state.avatarUrl,
-                            contentDescription = "Profile picture",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Text(
-                            text = state.fullName
-                                .trim()
-                                .take(1)
-                                .uppercase()
-                                .ifBlank { "H" },
-                            color = MetallicGold,
-                            fontSize = 42.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    Icon(
+                        imageVector = if (editing) Icons.Filled.Check else Icons.Filled.Edit,
+                        contentDescription = "Edit",
+                        tint = HeartColors.TextWhite,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
 
-                    if (state.isUploadingAvatar) {
+            if (state.isLoading) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 60.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = HeartColors.ElectricBlue)
+                }
+            } else if (!editing) {
+                // ===== VIEW MODE (Reference Image 2) =====
+
+                // Avatar + identity row
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(104.dp)
+                            .clickable { imagePicker.launch("image/*") },
+                        contentAlignment = Alignment.Center
+                    ) {
                         Box(
                             modifier = Modifier
-                                .fillMaxSize()
-                                .background(Color(0x88000000)),
+                                .size(100.dp)
+                                .clip(CircleShape)
+                                .background(HeartColors.CardSurface)
+                                .border(2.5.dp, HeartBrushes.cyanToPurpleBorder, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            CircularProgressIndicator(
-                                color = NeonGreen,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(28.dp)
+                            if (!state.avatarUrl.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = state.avatarUrl,
+                                    contentDescription = "Profile picture",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(88.dp)
+                                        .clip(CircleShape)
+                                )
+                            } else {
+                                Text(
+                                    text = state.fullName
+                                        .trim()
+                                        .take(1)
+                                        .uppercase()
+                                        .ifBlank { "H" },
+                                    color = HeartColors.CyanGlow,
+                                    fontSize = 40.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        // Online dot
+                        Box(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clip(CircleShape)
+                                .background(HeartColors.OnlineGreen)
+                                .border(2.5.dp, HeartColors.MidnightBlack, CircleShape)
+                                .align(Alignment.BottomEnd)
+                                .padding(4.dp)
+                        )
+
+                        if (state.isUploadingAvatar) {
+                            Box(
+                                modifier = Modifier
+                                    .size(100.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0x88000000)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(
+                                    color = HeartColors.CyanGlow,
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(14.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = state.fullName.ifBlank { "HEARTAPP User" },
+                                color = HeartColors.TextWhite,
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = "Verified",
+                                tint = HeartColors.ElectricBlue,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(3.dp))
+
+                        Text(
+                            text = "@${state.username.ifBlank { "username" }}",
+                            color = HeartColors.ElectricBlue,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        // Online pill
+                        Row(
+                            modifier = Modifier
+                                .clip(PillShape)
+                                .background(HeartColors.GlassNavy)
+                                .border(1.dp, HeartColors.OnlineGreen, PillShape)
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(HeartColors.OnlineGreen)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Online",
+                                color = HeartColors.OnlineGreen,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "\"${state.about.ifBlank { "No bio yet" }}\"",
+                                color = HeartColors.TextSoftGrey,
+                                fontSize = 13.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.Filled.Edit,
+                                contentDescription = "Edit bio",
+                                tint = HeartColors.ElectricBlue,
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clickable {
+                                        copyFeedback = null
+                                        editing = true
+                                    }
                             )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
-                TextButton(
-                    onClick = { imagePicker.launch("image/*") },
-                    enabled = !state.isUploadingAvatar
-                ) {
-                    Text(
-                        text = if (state.isUploadingAvatar) "UPLOADING..." else "CHANGE PHOTO",
-                        color = NeonGreen,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = state.email ?: "",
-                    color = Color(0xFFAAAAAA),
-                    fontSize = 13.sp
-                )
-
-                if (state.phone.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "${state.phoneCountry.flag} ${state.phoneCountry.dialCode} ${state.phone}",
-                        color = Color(0xFFCCCCCC),
-                        fontSize = 14.sp
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                if (!editing) {
-                    Text(
-                        text = state.fullName.ifBlank { "HEARTAPP User" },
-                        color = Color.White,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "@${state.username.ifBlank { "username" }}",
-                        color = MetallicGold,
-                        fontSize = 16.sp,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = state.about.ifBlank { "No bio yet" },
-                        color = Color(0xFFCCCCCC),
-                        fontSize = 14.sp
-                    )
-
-                    if (profileLink.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = profileLink,
-                            color = Color(0xFF888888),
-                            fontSize = 12.sp
-                        )
+                // Stats glass card
+                HeartGlassCard(contentPadding = 14) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        StatColumn(icon = Icons.Filled.Person, value = "0", label = "Friends")
+                        StatColumn(icon = Icons.Filled.Star, value = "0", label = "Followers")
+                        StatColumn(icon = Icons.Filled.ThumbUp, value = "0", label = "Following")
                     }
+                }
 
-                    Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-                    Button(
+                // 2x2 glowing action buttons
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    HeartGlowButton(
+                        text = "Edit Profile",
+                        icon = Icons.Filled.Edit,
                         onClick = {
                             copyFeedback = null
                             editing = true
                         },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MetallicGold,
-                            contentColor = ObsidianBlack
-                        )
-                    ) {
-                        Text("EDIT PROFILE", fontWeight = FontWeight.Bold)
-                    }
-
-                    if (profileLink.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    clipboardManager.setText(AnnotatedString(profileLink))
-                                    copyFeedback = "Profile link copied"
-                                },
-                                modifier = Modifier.weight(1f),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = NeonGreen
-                                )
-                            ) {
-                                Text("COPY LINK", fontWeight = FontWeight.SemiBold)
-                            }
-
-                            OutlinedButton(
-                                onClick = {
-                                    copyFeedback = null
-                                    shareProfile(context, state.fullName, cleanUsername, profileLink)
-                                },
-                                modifier = Modifier.weight(1f),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MetallicGold
-                                )
-                            ) {
-                                Text("SHARE", fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        OutlinedButton(
-                            onClick = {
-                                copyFeedback = null
-                                showQrDialog = true
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = Color.White
-                            )
-                        ) {
-                            Text("SHOW QR CODE", fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-
-                    if (copyFeedback != null) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = copyFeedback!!,
-                            color = NeonGreen,
-                            fontSize = 13.sp
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    Text(
-                        text = "PRIVACY SETTINGS",
-                        color = MetallicGold,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.5.sp,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.weight(1f),
+                        filled = false
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    HeartGlowButton(
+                        text = "Share Profile",
+                        icon = Icons.Filled.Share,
+                        onClick = {
+                            copyFeedback = null
+                            shareProfile(context, state.fullName, cleanUsername, profileLink)
+                        },
+                        enabled = profileLink.isNotBlank(),
+                        modifier = Modifier.weight(1f),
+                        filled = false
+                    )
+                }
 
-                    PrivacyToggleRow(
-                        title = "Show online status",
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    HeartGlowButton(
+                        text = "Copy Link",
+                        icon = Icons.Filled.List,
+                        onClick = {
+                            clipboardManager.setText(AnnotatedString(profileLink))
+                            copyFeedback = "Profile link copied"
+                        },
+                        enabled = profileLink.isNotBlank(),
+                        modifier = Modifier.weight(1f),
+                        filled = false
+                    )
+                    HeartGlowButton(
+                        text = "Show QR Code",
+                        icon = Icons.Filled.Search,
+                        onClick = {
+                            copyFeedback = null
+                            showQrDialog = true
+                        },
+                        enabled = profileLink.isNotBlank(),
+                        modifier = Modifier.weight(1f),
+                        filled = false
+                    )
+                }
+
+                if (copyFeedback != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = copyFeedback!!,
+                        color = HeartColors.OnlineGreen,
+                        fontSize = 13.sp,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                // Account Information glass card
+                HeartGlassCard(contentPadding = 16) {
+                    HeartSectionHeader(title = "Account Information")
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    InfoRow(
+                        icon = Icons.Filled.Email,
+                        label = "Email",
+                        value = state.email ?: "—"
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    InfoRow(
+                        icon = Icons.Filled.Phone,
+                        label = "Phone",
+                        value = if (state.phone.isNotBlank()) {
+                            "${state.phoneCountry.flag} ${state.phoneCountry.dialCode} ${state.phone}"
+                        } else {
+                            "Not set"
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    InfoRow(
+                        icon = Icons.Filled.Person,
+                        label = "Username",
+                        value = "@${state.username.ifBlank { "username" }}"
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    InfoRow(
+                        icon = Icons.Filled.Lock,
+                        label = "Profile Link",
+                        value = profileLink.ifBlank { "—" },
+                        valueColor = HeartColors.ElectricBlue
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Privacy & Visibility glass card
+                HeartGlassCard(contentPadding = 16) {
+                    HeartSectionHeader(title = "Privacy & Visibility")
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    PrivacyRow(
+                        icon = Icons.Filled.Search,
+                        title = "Show Online Status",
+                        subtitle = "Let others see when you are online",
                         checked = state.showOnline,
                         onCheckedChange = {
                             onUpdatePrivacy(
@@ -436,8 +574,10 @@ fun ProfileScreen(
                             )
                         }
                     )
-                    PrivacyToggleRow(
-                        title = "Show last seen",
+                    PrivacyRow(
+                        icon = Icons.Filled.RefreshIconFallback(),
+                        title = "Show Last Seen",
+                        subtitle = "Let others see your last seen time",
                         checked = state.showLastSeen,
                         onCheckedChange = {
                             onUpdatePrivacy(
@@ -448,8 +588,10 @@ fun ProfileScreen(
                             )
                         }
                     )
-                    PrivacyToggleRow(
-                        title = "Show profile picture",
+                    PrivacyRow(
+                        icon = Icons.Filled.Person,
+                        title = "Show Profile Picture",
+                        subtitle = "Let others see your profile picture",
                         checked = state.showAvatar,
                         onCheckedChange = {
                             onUpdatePrivacy(
@@ -460,8 +602,10 @@ fun ProfileScreen(
                             )
                         }
                     )
-                    PrivacyToggleRow(
-                        title = "Show about / bio",
+                    PrivacyRow(
+                        icon = Icons.Filled.Info,
+                        title = "Show About / Bio",
+                        subtitle = "Let others see your about section",
                         checked = state.showAbout,
                         onCheckedChange = {
                             onUpdatePrivacy(
@@ -472,143 +616,225 @@ fun ProfileScreen(
                             )
                         }
                     )
-                } else {
-                    ProfileField(
-                        value = state.fullName,
-                        onValueChange = onFullNameChange,
-                        label = "Full name"
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    ProfileField(
-                        value = state.username,
-                        onValueChange = onUsernameChange,
-                        label = "Username"
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CountryCodeSelector(
-                            selectedCountry = state.phoneCountry,
-                            onCountrySelected = onPhoneCountryChange,
-                            modifier = Modifier.width(120.dp)
-                        )
-                        ProfileField(
-                            value = state.phone,
-                            onValueChange = onPhoneChange,
-                            label = "Phone number",
-                            keyboardType = KeyboardType.Phone,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    ProfileField(
-                        value = state.about,
-                        onValueChange = onAboutChange,
-                        label = "About / bio"
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Button(
-                        onClick = onSave,
-                        enabled = !state.isSaving,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MetallicGold,
-                            contentColor = ObsidianBlack
-                        )
-                    ) {
-                        if (state.isSaving) {
-                            CircularProgressIndicator(
-                                color = ObsidianBlack,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.height(22.dp)
-                            )
-                        } else {
-                            Text("SAVE PROFILE", fontWeight = FontWeight.Bold)
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    TextButton(
-                        onClick = {
-                            onResetFields()
-                            editing = false
-                        },
-                        enabled = !state.isSaving
-                    ) {
-                        Text("Cancel", color = Color(0xFFAAAAAA))
-                    }
                 }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                // Sign out glowing button
+                HeartGlowButton(
+                    text = "Sign Out",
+                    icon = Icons.Filled.ExitToApp,
+                    onClick = onSignOut,
+                    modifier = Modifier.fillMaxWidth(),
+                    filled = false
+                )
+
+                Spacer(modifier = Modifier.height(28.dp))
+            } else {
+                // ===== EDIT MODE =====
+                Text(
+                    text = "EDIT PROFILE",
+                    color = HeartColors.CyanGlow,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.5.sp,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(top = 6.dp, bottom = 14.dp)
+                )
+
+                ProfileField(
+                    value = state.fullName,
+                    onValueChange = onFullNameChange,
+                    label = "Full name"
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                ProfileField(
+                    value = state.username,
+                    onValueChange = onUsernameChange,
+                    label = "Username"
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CountryCodeSelector(
+                        selectedCountry = state.phoneCountry,
+                        onCountrySelected = onPhoneCountryChange,
+                        modifier = Modifier.width(120.dp)
+                    )
+                    ProfileField(
+                        value = state.phone,
+                        onValueChange = onPhoneChange,
+                        label = "Phone number",
+                        keyboardType = KeyboardType.Phone,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                ProfileField(
+                    value = state.about,
+                    onValueChange = onAboutChange,
+                    label = "About / bio"
+                )
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                HeartGlowButton(
+                    text = if (state.isSaving) "SAVING..." else "SAVE PROFILE",
+                    icon = Icons.Filled.Check,
+                    onClick = onSave,
+                    enabled = !state.isSaving,
+                    modifier = Modifier.fillMaxWidth(),
+                    filled = true
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                TextButton(
+                    onClick = {
+                        onResetFields()
+                        editing = false
+                    },
+                    enabled = !state.isSaving,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                ) {
+                    Text("Cancel", color = HeartColors.TextSoftGrey)
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
             }
 
             if (state.errorMessage != null) {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = state.errorMessage,
-                    color = ErrorRed,
-                    fontSize = 13.sp
+                    color = HeartColors.ErrorRed,
+                    fontSize = 13.sp,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
                 )
             }
 
             if (state.successMessage != null) {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = state.successMessage,
-                    color = NeonGreen,
-                    fontSize = 13.sp
+                    color = HeartColors.OnlineGreen,
+                    fontSize = 13.sp,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
                 )
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
-
-            OutlinedButton(
-                onClick = onSignOut,
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = Color.White
-                )
-            ) {
-                Text("SIGN OUT")
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
 
 @Composable
-private fun PrivacyToggleRow(
+private fun StatColumn(
+    icon: ImageVector,
+    value: String,
+    label: String
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = HeartColors.ElectricBlue,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = value,
+            color = HeartColors.TextWhite,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = label,
+            color = HeartColors.TextSoftGrey,
+            fontSize = 12.sp
+        )
+    }
+}
+
+@Composable
+private fun InfoRow(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    valueColor: Color = HeartColors.TextWhite
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = HeartColors.ElectricBlue,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = label,
+            color = HeartColors.TextSoftGrey,
+            fontSize = 13.sp,
+            modifier = Modifier.width(85.dp)
+        )
+        Text(
+            text = value,
+            color = valueColor,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun PrivacyRow(
+    icon: ImageVector,
     title: String,
+    subtitle: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = title,
-            color = Color.White,
-            fontSize = 14.sp,
-            modifier = Modifier.weight(1f)
+        Icon(
+            imageVector = icon,
+            contentDescription = title,
+            tint = HeartColors.CyanGlow,
+            modifier = Modifier.size(20.dp)
         )
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = ObsidianBlack,
-                checkedTrackColor = NeonGreen,
-                uncheckedThumbColor = Color(0xFF888888),
-                uncheckedTrackColor = SurfaceBlack
+        Spacer(modifier = Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = HeartColors.TextWhite,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium
             )
+            Text(
+                text = subtitle,
+                color = HeartColors.TextSoftGrey,
+                fontSize = 11.sp
+            )
+        }
+        HeartToggle(
+            checked = checked,
+            onCheckedChange = onCheckedChange
         )
     }
 }
@@ -659,17 +885,18 @@ private fun ProfileField(
         label = { Text(label) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        shape = RoundedCornerShape(14.dp),
         modifier = modifier.fillMaxWidth(),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = Color.White,
-            unfocusedTextColor = Color.White,
-            focusedContainerColor = SurfaceBlack,
-            unfocusedContainerColor = SurfaceBlack,
-            focusedBorderColor = MetallicGold,
-            unfocusedBorderColor = Color(0xFF333333),
-            focusedLabelColor = MetallicGold,
-            unfocusedLabelColor = Color(0xFFAAAAAA),
-            cursorColor = MetallicGold
+            focusedTextColor = HeartColors.TextWhite,
+            unfocusedTextColor = HeartColors.TextWhite,
+            focusedContainerColor = HeartColors.GlassNavy,
+            unfocusedContainerColor = HeartColors.GlassNavy,
+            focusedBorderColor = HeartColors.CyanGlow,
+            unfocusedBorderColor = HeartColors.NeonPurple,
+            focusedLabelColor = HeartColors.CyanGlow,
+            unfocusedLabelColor = HeartColors.TextSoftGrey,
+            cursorColor = HeartColors.CyanGlow
         )
     )
 }
