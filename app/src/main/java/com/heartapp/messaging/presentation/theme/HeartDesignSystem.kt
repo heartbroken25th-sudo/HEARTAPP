@@ -1,5 +1,6 @@
 package com.heartapp.messaging.presentation.theme
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,13 +31,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-// ============================================================
-// HEARTAPP PREMIUM BLUE / PURPLE / CYAN DESIGN SYSTEM
-// ============================================================
+import com.heartapp.messaging.R
 
 object HeartColors {
     val MidnightBlack = Color(0xFF05070E)
@@ -305,5 +305,17 @@ fun HeartToggle(
             uncheckedTrackColor = HeartColors.CardSurface,
             uncheckedBorderColor = HeartColors.NeonPurple
         )
+    )
+}
+
+@Composable
+fun HeartDefaultAvatar(
+    modifier: Modifier = Modifier
+) {
+    Image(
+        painter = painterResource(id = R.drawable.ic_heartapp_mark),
+        contentDescription = "HEARTAPP default avatar",
+        contentScale = ContentScale.Crop,
+        modifier = modifier
     )
 }
