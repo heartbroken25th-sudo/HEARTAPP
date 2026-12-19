@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.heartapp.messaging.models.Message
+import com.heartapp.messaging.models.UserProfile
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -68,6 +70,7 @@ private val TickGrey = Color(0xFF666666)
 fun ChatScreen(
     state: ChatUiState,
     mediaEnabled: Boolean = true,
+    onOpenOtherProfile: (UserProfile) -> Unit = {},
     onInputChange: (String) -> Unit,
     onSend: () -> Unit,
     onImagePicked: (ByteArray, String, String) -> Unit,
@@ -116,57 +119,66 @@ fun ChatScreen(
                 )
             }
 
-            Box(
+            Row(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(BubbleDark),
-                contentAlignment = Alignment.Center
+                    .weight(1f)
+                    .clickable(enabled = otherUser != null) {
+                        otherUser?.let { onOpenOtherProfile(it) }
+                    },
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                if (!otherUser?.avatarUrl.isNullOrBlank()) {
-                    AsyncImage(
-                        model = otherUser?.avatarUrl,
-                        contentDescription = "Avatar",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(BubbleDark),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (!otherUser?.avatarUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = otherUser?.avatarUrl,
+                            contentDescription = "Avatar",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Text(
+                            text = (
+                                otherUser?.fullName?.trim()?.take(1)
+                                    ?: otherUser?.username?.trim()?.take(1)
+                                    ?: "H"
+                                ).uppercase(),
+                            color = MetallicGold,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = (
-                            otherUser?.fullName?.trim()?.take(1)
-                                ?: otherUser?.username?.trim()?.take(1)
-                                ?: "H"
-                            ).uppercase(),
-                        color = MetallicGold,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
+                        text = otherUser?.fullName?.ifBlank { "@${otherUser.username}" } ?: "",
+                        color = Color.White,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    )
+                    Text(
+                        text = presenceSubtitle(
+                            otherUsername = otherUser?.username ?: "",
+                            isTyping = state.otherIsTyping,
+                            isOnline = state.otherIsOnline,
+                            lastSeen = state.otherLastSeen
+                        ),
+                        color = when {
+                            state.otherIsTyping -> NeonGreen
+                            state.otherIsOnline -> NeonGreen
+                            else -> Color(0xFFAAAAAA)
+                        },
+                        fontSize = 12.sp
                     )
                 }
-            }
-
-            Spacer(modifier = Modifier.width(10.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = otherUser?.fullName?.ifBlank { "@${otherUser.username}" } ?: "",
-                    color = Color.White,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
-                )
-                Text(
-                    text = presenceSubtitle(
-                        otherUsername = otherUser?.username ?: "",
-                        isTyping = state.otherIsTyping,
-                        isOnline = state.otherIsOnline,
-                        lastSeen = state.otherLastSeen
-                    ),
-                    color = when {
-                        state.otherIsTyping -> NeonGreen
-                        state.otherIsOnline -> NeonGreen
-                        else -> Color(0xFFAAAAAA)
-                    },
-                    fontSize = 12.sp
-                )
             }
         }
 
