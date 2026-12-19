@@ -29,6 +29,10 @@ data class ProfileUiState(
     val about: String = "",
     val phone: String = "",
     val phoneCountry: Country = Countries.default,
+    val showOnline: Boolean = true,
+    val showLastSeen: Boolean = true,
+    val showAvatar: Boolean = true,
+    val showAbout: Boolean = true,
     val errorMessage: String? = null,
     val successMessage: String? = null
 )
@@ -65,6 +69,10 @@ class ProfileViewModel(
                 about = about,
                 phone = localNumber,
                 phoneCountry = country,
+                showOnline = profile?.showOnline ?: true,
+                showLastSeen = profile?.showLastSeen ?: true,
+                showAvatar = profile?.showAvatar ?: true,
+                showAbout = profile?.showAbout ?: true,
                 originalFullName = fullName,
                 originalUsername = username,
                 originalAbout = about,
@@ -112,6 +120,51 @@ class ProfileViewModel(
             errorMessage = null,
             successMessage = null
         )
+    }
+
+    fun updatePrivacy(
+        showOnline: Boolean,
+        showLastSeen: Boolean,
+        showAvatar: Boolean,
+        showAbout: Boolean
+    ) {
+        val user = SupabaseClientProvider.client.auth.currentUserOrNull()
+        if (user == null) {
+            _uiState.value = _uiState.value.copy(
+                errorMessage = "You are not signed in"
+            )
+            return
+        }
+
+        _uiState.value = _uiState.value.copy(
+            errorMessage = null,
+            successMessage = null
+        )
+
+        viewModelScope.launch {
+            when (val result = profileRepository.updatePrivacy(
+                userId = user.id,
+                showOnline = showOnline,
+                showLastSeen = showLastSeen,
+                showAvatar = showAvatar,
+                showAbout = showAbout
+            )) {
+                is ProfileUpdateResult.Success -> {
+                    _uiState.value = _uiState.value.copy(
+                        showOnline = result.profile.showOnline,
+                        showLastSeen = result.profile.showLastSeen,
+                        showAvatar = result.profile.showAvatar,
+                        showAbout = result.profile.showAbout,
+                        successMessage = "Privacy settings updated"
+                    )
+                }
+                is ProfileUpdateResult.Error -> {
+                    _uiState.value = _uiState.value.copy(
+                        errorMessage = result.message
+                    )
+                }
+            }
+        }
     }
 
     fun resetEditFields() {
