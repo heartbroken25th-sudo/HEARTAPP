@@ -264,6 +264,9 @@ private fun HeartAppRoot(
                         otherUsernameToView = null
                         otherProfileViewModel.clear()
                     },
+                    onBlock = otherProfileViewModel::blockUser,
+                    onUnblock = otherProfileViewModel::unblockUser,
+                    onReport = otherProfileViewModel::reportUser,
                     onBack = {
                         otherUsernameToView = null
                         otherProfileViewModel.clear()
