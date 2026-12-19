@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -49,6 +48,7 @@ import com.heartapp.messaging.models.UserProfile
 import com.heartapp.messaging.presentation.theme.HeartBackground
 import com.heartapp.messaging.presentation.theme.HeartBrushes
 import com.heartapp.messaging.presentation.theme.HeartColors
+import com.heartapp.messaging.presentation.theme.HeartDefaultAvatar
 import com.heartapp.messaging.presentation.theme.HeartGlassCard
 import com.heartapp.messaging.presentation.theme.HeartGlowButton
 import com.heartapp.messaging.presentation.theme.HeartSectionHeader
@@ -280,21 +280,10 @@ fun OtherProfileScreen(
                                             .clip(CircleShape)
                                     )
                                 } else {
-                                    Text(
-                                        text = profile.fullName
-                                            .trim()
-                                            .take(1)
-                                            .uppercase()
-                                            .ifBlank {
-                                                profile.username
-                                                    .trim()
-                                                    .take(1)
-                                                    .uppercase()
-                                                    .ifBlank { "H" }
-                                            },
-                                        color = HeartColors.CyanGlow,
-                                        fontSize = 40.sp,
-                                        fontWeight = FontWeight.Bold
+                                    HeartDefaultAvatar(
+                                        modifier = Modifier
+                                            .size(88.dp)
+                                            .clip(CircleShape)
                                     )
                                 }
 
