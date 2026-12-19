@@ -1,7 +1,74 @@
 <?xml version="1.0" encoding="utf-8"?>
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/heartapp_logo"
-    android:insetLeft="22dp"
-    android:insetTop="22dp"
-    android:insetRight="22dp"
-    android:insetBottom="22dp" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Heart outline (drawn first) -->
+    <path
+        android:pathData="M54,76 C48,66 34,56 34,44 C34,36 40,32 47,32 C51,32 54,35 54,40 C54,35 57,32 61,32 C68,32 74,36 74,44 C74,56 60,66 54,76 Z"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="34" android:startY="32"
+                android:endX="74" android:endY="76"
+                android:startColor="#00F0FF"
+                android:endColor="#9D4EDD" />
+        </aapt:attr>
+    </path>
+
+    <!-- H letter inside heart -->
+    <path
+        android:pathData="M45,48 L49,48 L49,56 L59,56 L59,48 L63,48 L63,68 L59,68 L59,60 L49,60 L49,68 L45,68 Z"
+        android:fillColor="#00B4FF" />
+
+    <!-- H top gloss highlight -->
+    <path
+        android:pathData="M45,48 L49,48 L49,50 L45,50 Z"
+        android:fillColor="#66FFFFFF" />
+
+    <!-- Royal crown above heart -->
+    <path
+        android:pathData="M43,31 L43,27 L47,29 L54,22 L61,29 L65,27 L65,31 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="43" android:startY="22"
+                android:endX="65" android:endY="31"
+                android:startColor="#C0FFFF"
+                android:endColor="#00B4FF" />
+        </aapt:attr>
+    </path>
+
+    <!-- Diagonal swoosh through H -->
+    <path
+        android:pathData="M38,64 Q54,52 70,44"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="38" android:startY="64"
+                android:endX="70" android:endY="44"
+                android:startColor="#00F0FF"
+                android:endColor="#B26BFF" />
+        </aapt:attr>
+    </path>
+
+    <!-- Green online indicator dot -->
+    <path
+        android:pathData="M70,68 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0 Z"
+        android:fillColor="#22C55E"
+        android:strokeColor="#05070E"
+        android:strokeWidth="1.8" />
+
+    <!-- Green dot highlight -->
+    <path
+        android:pathData="M68.5,66.5 m-1.5,0 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0 Z"
+        android:fillColor="#88FFFFFF" />
+</vector>
