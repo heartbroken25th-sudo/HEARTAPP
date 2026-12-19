@@ -41,8 +41,8 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -204,7 +204,6 @@ fun ProfileScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
         ) {
-            // Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -273,9 +272,6 @@ fun ProfileScreen(
                     CircularProgressIndicator(color = HeartColors.ElectricBlue)
                 }
             } else if (!editing) {
-                // ===== VIEW MODE (Reference Image 2) =====
-
-                // Avatar + identity row
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -319,7 +315,6 @@ fun ProfileScreen(
                             }
                         }
 
-                        // Online dot
                         Box(
                             modifier = Modifier
                                 .size(18.dp)
@@ -380,7 +375,6 @@ fun ProfileScreen(
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // Online pill
                         Row(
                             modifier = Modifier
                                 .clip(PillShape)
@@ -433,7 +427,6 @@ fun ProfileScreen(
 
                 Spacer(modifier = Modifier.height(18.dp))
 
-                // Stats glass card
                 HeartGlassCard(contentPadding = 14) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -448,7 +441,6 @@ fun ProfileScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // 2x2 glowing action buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -518,7 +510,6 @@ fun ProfileScreen(
 
                 Spacer(modifier = Modifier.height(18.dp))
 
-                // Account Information glass card
                 HeartGlassCard(contentPadding = 16) {
                     HeartSectionHeader(title = "Account Information")
                     Spacer(modifier = Modifier.height(12.dp))
@@ -555,7 +546,6 @@ fun ProfileScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Privacy & Visibility glass card
                 HeartGlassCard(contentPadding = 16) {
                     HeartSectionHeader(title = "Privacy & Visibility")
                     Spacer(modifier = Modifier.height(12.dp))
@@ -575,7 +565,7 @@ fun ProfileScreen(
                         }
                     )
                     PrivacyRow(
-                        icon = Icons.Filled.RefreshIconFallback(),
+                        icon = Icons.Filled.Lock,
                         title = "Show Last Seen",
                         subtitle = "Let others see your last seen time",
                         checked = state.showLastSeen,
@@ -620,7 +610,6 @@ fun ProfileScreen(
 
                 Spacer(modifier = Modifier.height(18.dp))
 
-                // Sign out glowing button
                 HeartGlowButton(
                     text = "Sign Out",
                     icon = Icons.Filled.ExitToApp,
@@ -631,7 +620,6 @@ fun ProfileScreen(
 
                 Spacer(modifier = Modifier.height(28.dp))
             } else {
-                // ===== EDIT MODE =====
                 Text(
                     text = "EDIT PROFILE",
                     color = HeartColors.CyanGlow,
