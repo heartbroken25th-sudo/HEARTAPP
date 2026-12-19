@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -30,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -156,7 +154,6 @@ fun OtherProfileScreen(
                 else -> {
                     val profile = state.profile
                     if (profile != null) {
-                        // Identity block
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -248,7 +245,6 @@ fun OtherProfileScreen(
 
                         Spacer(modifier = Modifier.height(18.dp))
 
-                        // Bio / About glass card
                         HeartGlassCard(contentPadding = 16) {
                             HeartSectionHeader(title = "About")
                             Spacer(modifier = Modifier.height(10.dp))
@@ -279,7 +275,6 @@ fun OtherProfileScreen(
 
                         Spacer(modifier = Modifier.height(18.dp))
 
-                        // Action buttons
                         HeartGlowButton(
                             text = "MESSAGE",
                             icon = Icons.Filled.Email,
@@ -310,32 +305,32 @@ private fun PresencePill(profile: UserProfile) {
     val showOnline = profile.showOnline && profile.online
     val showLastSeen = profile.showLastSeen && !profile.lastSeen.isNullOrBlank()
 
-    if (!showOnline && !showLastSeen) return
+    if (showOnline || showLastSeen) {
+        val text = if (showOnline) "Online" else "Last seen recently"
+        val dotColor = if (showOnline) HeartColors.OnlineGreen else HeartColors.TextSoftGrey
+        val borderColor = if (showOnline) HeartColors.OnlineGreen else HeartColors.NeonPurple
 
-    val text = if (showOnline) "Online" else "Last seen recently"
-    val dotColor = if (showOnline) HeartColors.OnlineGreen else HeartColors.TextSoftGrey
-    val borderColor = if (showOnline) HeartColors.OnlineGreen else HeartColors.NeonPurple
-
-    Row(
-        modifier = Modifier
-            .clip(PillShape)
-            .background(HeartColors.GlassNavy)
-            .border(1.dp, borderColor, PillShape)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
+        Row(
             modifier = Modifier
-                .size(7.dp)
-                .clip(CircleShape)
-                .background(dotColor)
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = text,
-            color = dotColor,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold
-        )
+                .clip(PillShape)
+                .background(HeartColors.GlassNavy)
+                .border(1.dp, borderColor, PillShape)
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(dotColor)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = text,
+                color = dotColor,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
     }
 }
