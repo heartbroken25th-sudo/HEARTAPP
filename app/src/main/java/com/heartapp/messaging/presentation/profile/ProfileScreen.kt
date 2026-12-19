@@ -74,6 +74,7 @@ import com.heartapp.messaging.presentation.components.generateQrCodeBitmap
 import com.heartapp.messaging.presentation.theme.HeartBackground
 import com.heartapp.messaging.presentation.theme.HeartBrushes
 import com.heartapp.messaging.presentation.theme.HeartColors
+import com.heartapp.messaging.presentation.theme.HeartDefaultAvatar
 import com.heartapp.messaging.presentation.theme.HeartGlassCard
 import com.heartapp.messaging.presentation.theme.HeartGlowButton
 import com.heartapp.messaging.presentation.theme.HeartSectionHeader
@@ -302,15 +303,10 @@ fun ProfileScreen(
                                         .clip(CircleShape)
                                 )
                             } else {
-                                Text(
-                                    text = state.fullName
-                                        .trim()
-                                        .take(1)
-                                        .uppercase()
-                                        .ifBlank { "H" },
-                                    color = HeartColors.CyanGlow,
-                                    fontSize = 40.sp,
-                                    fontWeight = FontWeight.Bold
+                                HeartDefaultAvatar(
+                                    modifier = Modifier
+                                        .size(88.dp)
+                                        .clip(CircleShape)
                                 )
                             }
                         }
