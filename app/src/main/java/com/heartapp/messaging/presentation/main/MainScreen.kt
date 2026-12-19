@@ -22,8 +22,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Face
@@ -47,9 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -68,6 +65,7 @@ import com.heartapp.messaging.presentation.theme.HeartBackground
 import com.heartapp.messaging.presentation.theme.HeartBrushes
 import com.heartapp.messaging.presentation.theme.HeartCircleIconButton
 import com.heartapp.messaging.presentation.theme.HeartColors
+import com.heartapp.messaging.presentation.theme.HeartDefaultAvatar
 import com.heartapp.messaging.presentation.theme.HeartGlassCard
 import com.heartapp.messaging.presentation.theme.HeartGlowButton
 import com.heartapp.messaging.presentation.theme.HeartSectionHeader
@@ -100,7 +98,6 @@ fun MainScreen(
                 .fillMaxSize()
                 .padding(horizontal = 16.dp)
         ) {
-            // Top glowing header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -109,7 +106,6 @@ fun MainScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Glowing heart badge
                     Box(
                         modifier = Modifier
                             .size(42.dp)
@@ -170,7 +166,6 @@ fun MainScreen(
                 }
             }
 
-            // Announcement banner (remote config)
             if (remoteConfig.announcement.isNotBlank()) {
                 Box(
                     modifier = Modifier
@@ -190,7 +185,6 @@ fun MainScreen(
                 }
             }
 
-            // Main content per tab
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -240,7 +234,6 @@ fun MainScreen(
                 }
             }
 
-            // Floating glowing bottom bar
             HeartFloatingBottomBar(
                 selectedTab = selectedTab,
                 onSelectTab = { selectedTab = it }
@@ -269,7 +262,6 @@ private fun ChatsTabContent(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Glowing pill search bar
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -356,7 +348,6 @@ private fun ChatsTabContent(
                 .weight(1f),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Search loading
             if (contactsState.isSearching) {
                 item {
                     Box(
@@ -370,7 +361,6 @@ private fun ChatsTabContent(
                 }
             }
 
-            // Search results
             if (contactsState.searchResults.isNotEmpty()) {
                 item {
                     HeartSectionHeader(
@@ -392,7 +382,6 @@ private fun ChatsTabContent(
                 item { Spacer(modifier = Modifier.height(4.dp)) }
             }
 
-            // RECENT CHATS section (matches screenshot 1)
             item {
                 HeartSectionHeader(
                     title = "RECENT CHATS",
@@ -435,7 +424,6 @@ private fun ChatsTabContent(
                 }
             }
 
-            // MY CONTACTS section (matches screenshot 1 empty card)
             item {
                 Spacer(modifier = Modifier.height(4.dp))
                 HeartSectionHeader(title = "MY CONTACTS")
@@ -454,9 +442,7 @@ private fun ChatsTabContent(
                 }
             } else if (contactsState.contacts.isEmpty()) {
                 item {
-                    HeartGlassCard(
-                        contentPadding = 28
-                    ) {
+                    HeartGlassCard(contentPadding = 28) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally
@@ -527,7 +513,6 @@ private fun ConversationGlassCard(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Avatar with glowing ring + online dot
         Box(modifier = Modifier.size(56.dp)) {
             Box(
                 modifier = Modifier
@@ -547,21 +532,10 @@ private fun ConversationGlassCard(
                             .clip(CircleShape)
                     )
                 } else {
-                    Text(
-                        text = summary.otherFullName
-                            .trim()
-                            .take(1)
-                            .uppercase()
-                            .ifBlank {
-                                summary.otherUsername
-                                    .trim()
-                                    .take(1)
-                                    .uppercase()
-                                    .ifBlank { "H" }
-                            },
-                        color = HeartColors.CyanGlow,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
+                    HeartDefaultAvatar(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
                     )
                 }
             }
@@ -661,15 +635,10 @@ private fun ContactSearchGlassRow(
                         .clip(CircleShape)
                 )
             } else {
-                Text(
-                    text = profile.fullName
-                        .trim()
-                        .take(1)
-                        .uppercase()
-                        .ifBlank { profile.username.take(1).uppercase().ifBlank { "H" } },
-                    color = HeartColors.CyanGlow,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
+                HeartDefaultAvatar(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
                 )
             }
         }
@@ -733,15 +702,10 @@ private fun ContactGlassRow(
                         .clip(CircleShape)
                 )
             } else {
-                Text(
-                    text = profile.fullName
-                        .trim()
-                        .take(1)
-                        .uppercase()
-                        .ifBlank { profile.username.take(1).uppercase().ifBlank { "H" } },
-                    color = HeartColors.CyanGlow,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
+                HeartDefaultAvatar(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
                 )
             }
         }
@@ -779,7 +743,7 @@ private fun ContactGlassRow(
 private fun FeaturePlaceholderTab(
     title: String,
     subtitle: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector
+    icon: ImageVector
 ) {
     Box(
         modifier = Modifier
@@ -881,7 +845,7 @@ private fun HeartFloatingBottomBar(
 @Composable
 private fun BottomBarItem(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     selected: Boolean,
     onClick: () -> Unit
 ) {
