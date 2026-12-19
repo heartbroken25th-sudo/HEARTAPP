@@ -3,6 +3,7 @@ package com.heartapp.messaging
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -195,6 +196,7 @@ private fun HeartAppRoot(
 
         config.maintenanceMode && !remoteConfigState.isAdmin -> {
             if (!authState.isSignedIn && bypassMaintenanceLogin) {
+                BackHandler { bypassMaintenanceLogin = false }
                 AuthScreen(
                     state = authState,
                     registrationEnabled = config.registrationEnabled,
@@ -232,71 +234,90 @@ private fun HeartAppRoot(
 
         authState.isSignedIn -> {
             when {
-                showAdmin && remoteConfigState.isAdmin -> AdminScreen(
-                    state = remoteConfigState,
-                    onPublish = remoteConfigViewModel::publishConfig,
-                    onRollback = remoteConfigViewModel::rollbackToVersion,
-                    onLoadHistory = remoteConfigViewModel::loadHistory,
-                    onRefresh = remoteConfigViewModel::refreshConfig,
-                    onClearMessages = remoteConfigViewModel::clearMessages,
-                    onBack = { showAdmin = false }
-                )
+                showAdmin && remoteConfigState.isAdmin -> {
+                    BackHandler { showAdmin = false }
+                    AdminScreen(
+                        state = remoteConfigState,
+                        onPublish = remoteConfigViewModel::publishConfig,
+                        onRollback = remoteConfigViewModel::rollbackToVersion,
+                        onLoadHistory = remoteConfigViewModel::loadHistory,
+                        onRefresh = remoteConfigViewModel::refreshConfig,
+                        onClearMessages = remoteConfigViewModel::clearMessages,
+                        onBack = { showAdmin = false }
+                    )
+                }
 
-                showProfile -> ProfileScreen(
-                    state = profileState,
-                    onLoadProfile = profileViewModel::loadProfile,
-                    onFullNameChange = profileViewModel::onFullNameChange,
-                    onUsernameChange = profileViewModel::onUsernameChange,
-                    onAboutChange = profileViewModel::onAboutChange,
-                    onPhoneChange = profileViewModel::onPhoneChange,
-                    onPhoneCountryChange = profileViewModel::onPhoneCountryChange,
-                    onUpdatePrivacy = profileViewModel::updatePrivacy,
-                    onSave = profileViewModel::saveProfile,
-                    onResetFields = profileViewModel::resetEditFields,
-                    onAvatarPicked = profileViewModel::uploadAvatar,
-                    onSignOut = {
-                        showProfile = false
-                        chatViewModel.closeChat()
-                        chatPartner = null
-                        otherUsernameToView = null
-                        otherProfileViewModel.clear()
-                        contactsViewModel.reset()
-                        conversationsViewModel.reset()
-                        authViewModel.signOut()
-                    },
-                    onBack = { showProfile = false }
-                )
+                showProfile -> {
+                    BackHandler { showProfile = false }
+                    ProfileScreen(
+                        state = profileState,
+                        onLoadProfile = profileViewModel::loadProfile,
+                        onFullNameChange = profileViewModel::onFullNameChange,
+                        onUsernameChange = profileViewModel::onUsernameChange,
+                        onAboutChange = profileViewModel::onAboutChange,
+                        onPhoneChange = profileViewModel::onPhoneChange,
+                        onPhoneCountryChange = profileViewModel::onPhoneCountryChange,
+                        onUpdatePrivacy = profileViewModel::updatePrivacy,
+                        onSave = profileViewModel::saveProfile,
+                        onResetFields = profileViewModel::resetEditFields,
+                        onAvatarPicked = profileViewModel::uploadAvatar,
+                        onSignOut = {
+                            showProfile = false
+                            chatViewModel.closeChat()
+                            chatPartner = null
+                            otherUsernameToView = null
+                            otherProfileViewModel.clear()
+                            contactsViewModel.reset()
+                            conversationsViewModel.reset()
+                            authViewModel.signOut()
+                        },
+                        onBack = { showProfile = false }
+                    )
+                }
 
-                otherUsernameToView != null -> OtherProfileScreen(
-                    state = otherProfileState,
-                    onMessage = { profile ->
-                        chatViewModel.openChat(profile)
-                        chatPartner = profile
-                        otherUsernameToView = null
-                        otherProfileViewModel.clear()
-                    },
-                    onBlock = otherProfileViewModel::blockUser,
-                    onUnblock = otherProfileViewModel::unblockUser,
-                    onReport = otherProfileViewModel::reportUser,
-                    onBack = {
+                otherUsernameToView != null -> {
+                    BackHandler {
                         otherUsernameToView = null
                         otherProfileViewModel.clear()
                     }
-                )
+                    OtherProfileScreen(
+                        state = otherProfileState,
+                        onMessage = { profile ->
+                            chatViewModel.openChat(profile)
+                            chatPartner = profile
+                            otherUsernameToView = null
+                            otherProfileViewModel.clear()
+                        },
+                        onBlock = otherProfileViewModel::blockUser,
+                        onUnblock = otherProfileViewModel::unblockUser,
+                        onReport = otherProfileViewModel::reportUser,
+                        onBack = {
+                            otherUsernameToView = null
+                            otherProfileViewModel.clear()
+                        }
+                    )
+                }
 
-                chatPartner != null -> ChatScreen(
-                    state = chatState,
-                    mediaEnabled = config.features.mediaMessages,
-                    onOpenOtherProfile = openOtherProfile,
-                    onInputChange = chatViewModel::onInputChange,
-                    onSend = chatViewModel::sendMessage,
-                    onImagePicked = chatViewModel::sendImage,
-                    onBack = {
+                chatPartner != null -> {
+                    BackHandler {
                         chatViewModel.closeChat()
                         chatPartner = null
                         conversationsViewModel.loadConversations()
                     }
-                )
+                    ChatScreen(
+                        state = chatState,
+                        mediaEnabled = config.features.mediaMessages,
+                        onOpenOtherProfile = openOtherProfile,
+                        onInputChange = chatViewModel::onInputChange,
+                        onSend = chatViewModel::sendMessage,
+                        onImagePicked = chatViewModel::sendImage,
+                        onBack = {
+                            chatViewModel.closeChat()
+                            chatPartner = null
+                            conversationsViewModel.loadConversations()
+                        }
+                    )
+                }
 
                 else -> MainScreen(
                     contactsState = contactsState,
