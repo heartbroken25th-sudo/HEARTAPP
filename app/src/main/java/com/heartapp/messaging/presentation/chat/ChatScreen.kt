@@ -202,7 +202,11 @@ fun ChatScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No messages yet. Say hello to @${otherUser?.username ?: "user"}!",
+                        text = if (state.isBlocked) {
+                            "Messaging is disabled because of a block."
+                        } else {
+                            "No messages yet. Say hello to @${otherUser?.username ?: "user"}!"
+                        },
                         color = Color(0xFFAAAAAA),
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center
@@ -226,6 +230,21 @@ fun ChatScreen(
             }
         }
 
+        if (state.isBlocked) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF2A0000))
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    text = "You cannot send messages while blocked. Open the profile to unblock.",
+                    color = ErrorRed,
+                    fontSize = 12.sp
+                )
+            }
+        }
+
         if (state.errorMessage != null) {
             Text(
                 text = state.errorMessage,
@@ -242,7 +261,7 @@ fun ChatScreen(
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (mediaEnabled) {
+            if (mediaEnabled && !state.isBlocked) {
                 IconButton(
                     onClick = { imagePicker.launch("image/*") },
                     enabled = !state.isSending
@@ -258,9 +277,15 @@ fun ChatScreen(
             OutlinedTextField(
                 value = state.inputText,
                 onValueChange = onInputChange,
-                placeholder = { Text("Message…", color = Color(0xFF888888)) },
+                placeholder = {
+                    Text(
+                        text = if (state.isBlocked) "Blocked" else "Message…",
+                        color = Color(0xFF888888)
+                    )
+                },
                 singleLine = false,
                 maxLines = 4,
+                enabled = !state.isBlocked,
                 shape = RoundedCornerShape(24.dp),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { onSend() }),
@@ -268,10 +293,13 @@ fun ChatScreen(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White,
+                    disabledTextColor = Color(0xFF777777),
                     focusedContainerColor = BubbleDark,
                     unfocusedContainerColor = BubbleDark,
+                    disabledContainerColor = BubbleDark,
                     focusedBorderColor = MetallicGold,
                     unfocusedBorderColor = Color(0xFF333333),
+                    disabledBorderColor = Color(0xFF333333),
                     cursorColor = MetallicGold
                 )
             )
@@ -280,7 +308,7 @@ fun ChatScreen(
 
             IconButton(
                 onClick = onSend,
-                enabled = state.inputText.isNotBlank() && !state.isSending
+                enabled = state.inputText.isNotBlank() && !state.isSending && !state.isBlocked
             ) {
                 if (state.isSending) {
                     CircularProgressIndicator(
@@ -292,7 +320,11 @@ fun ChatScreen(
                     Icon(
                         imageVector = Icons.Filled.Send,
                         contentDescription = "Send",
-                        tint = if (state.inputText.isNotBlank()) NeonGreen else Color(0xFF555555)
+                        tint = if (state.inputText.isNotBlank() && !state.isBlocked) {
+                            NeonGreen
+                        } else {
+                            Color(0xFF555555)
+                        }
                     )
                 }
             }
