@@ -45,10 +45,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.heartapp.messaging.presentation.theme.HeartBackground
 import com.heartapp.messaging.presentation.theme.HeartBrushes
 import com.heartapp.messaging.presentation.theme.HeartColors
@@ -145,6 +147,7 @@ fun SettingsScreen(
     onWallpaperChange: (String) -> Unit,
     onFontSizeChange: (Int) -> Unit,
     onBiometricChange: (Boolean) -> Unit,
+    onChatWithOwner: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenAdmin: () -> Unit,
     onBack: () -> Unit,
@@ -152,13 +155,10 @@ fun SettingsScreen(
 ) {
     var showWallpaperDialog by remember { mutableStateOf(false) }
     var showFontSizeDialog by remember { mutableStateOf(false) }
-    var showOwnerDialog by remember { mutableStateOf(false) }
     var showHelpDialog by remember { mutableStateOf(false) }
     var showSignOutDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showBiometricInfoDialog by remember { mutableStateOf(false) }
-
-    // ---- Dialogs ----
 
     if (showWallpaperDialog) {
         AlertDialog(
@@ -266,28 +266,6 @@ fun SettingsScreen(
         )
     }
 
-    if (showOwnerDialog) {
-        AlertDialog(
-            onDismissRequest = { showOwnerDialog = false },
-            containerColor = HeartColors.CardSurface,
-            title = {
-                Text("Chat with Owner", color = HeartColors.CyanGlow, fontWeight = FontWeight.Bold)
-            },
-            text = {
-                Text(
-                    text = "Chat with the HEARTAPP owner is coming in the next update. You will be able to message the owner directly inside the app, and replies will arrive in your HEARTAPP inbox.",
-                    color = HeartColors.TextSoftGrey,
-                    fontSize = 13.sp
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showOwnerDialog = false }) {
-                    Text("OK", color = HeartColors.CyanGlow, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        )
-    }
-
     if (showHelpDialog) {
         AlertDialog(
             onDismissRequest = { showHelpDialog = false },
@@ -333,7 +311,7 @@ fun SettingsScreen(
             },
             text = {
                 Text(
-                    text = "When enabled, HEARTAPP will ask for your fingerprint or face every time the app is opened. The actual fingerprint/face prompt will be added in the next update. Your preference is already saved.",
+                    text = "HEARTAPP will ask for your fingerprint or face every time the app is opened. If biometrics are not set up on this device, the lock screen offers a Disable Lock button so you are never stuck.",
                     color = HeartColors.TextSoftGrey,
                     fontSize = 13.sp
                 )
@@ -385,7 +363,7 @@ fun SettingsScreen(
             },
             text = {
                 Text(
-                    text = "Permanent account deletion will be available in an upcoming update. For now, please contact the HEARTAPP owner to request deletion. You can sign out at any time using the button below.",
+                    text = "Permanent account deletion will be available in an upcoming update. For now, please contact the HEARTAPP owner using the Chat with Owner option to request deletion. You can sign out at any time using the button below.",
                     color = HeartColors.TextSoftGrey,
                     fontSize = 13.sp
                 )
@@ -398,8 +376,6 @@ fun SettingsScreen(
         )
     }
 
-    // ---- Screen ----
-
     HeartBackground {
         Column(
             modifier = Modifier
@@ -407,7 +383,6 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
         ) {
-            // Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -462,7 +437,6 @@ fun SettingsScreen(
                 }
             }
 
-            // Account card
             HeartGlassCard(contentPadding = 14) {
                 Row(
                     modifier = Modifier
@@ -479,17 +453,10 @@ fun SettingsScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         if (!avatarUrl.isNullOrBlank()) {
-                            androidx.compose.foundation.Image(
-                                painter = androidx.compose.ui.res.painterResource(
-                                    id = com.heartapp.messaging.R.drawable.ic_heartapp_mark
-                                ),
-                                contentDescription = null,
-                                modifier = Modifier.size(0.dp)
-                            )
-                            coil.compose.AsyncImage(
+                            AsyncImage(
                                 model = avatarUrl,
                                 contentDescription = "Profile picture",
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(56.dp)
                                     .clip(CircleShape)
@@ -542,7 +509,6 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Privacy & Security
             HeartSectionHeader(title = "Privacy & Security")
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -558,7 +524,7 @@ fun SettingsScreen(
                     icon = Icons.Filled.Person,
                     title = "Blocked Contacts",
                     subtitle = "Manage blocked users",
-                    onClick = { showHelpDialog = true }
+                    onClick = onOpenProfile
                 )
                 SettingDivider()
                 Row(
@@ -599,7 +565,6 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Chats
             HeartSectionHeader(title = "Chats")
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -622,20 +587,19 @@ fun SettingsScreen(
                     icon = Icons.Filled.Email,
                     title = "Chat with Owner",
                     subtitle = "Message the HEARTAPP owner directly",
-                    onClick = { showOwnerDialog = true }
+                    onClick = onChatWithOwner
                 )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // About
             HeartSectionHeader(title = "About")
             Spacer(modifier = Modifier.height(10.dp))
 
             HeartGlassCard(contentPadding = 14) {
                 SettingRow(
                     icon = Icons.Filled.Info,
-                    title = "$appName",
+                    title = appName,
                     subtitle = "Version $appVersion",
                     onClick = { showHelpDialog = true }
                 )
@@ -653,7 +617,6 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Sign out
             HeartGlowButton(
                 text = "SIGN OUT",
                 icon = Icons.Filled.ExitToApp,
