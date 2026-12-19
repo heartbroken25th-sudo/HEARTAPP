@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -33,17 +35,18 @@ import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -52,19 +55,14 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.heartapp.messaging.models.Message
 import com.heartapp.messaging.models.UserProfile
+import com.heartapp.messaging.presentation.theme.HeartBackground
+import com.heartapp.messaging.presentation.theme.HeartBrushes
+import com.heartapp.messaging.presentation.theme.HeartColors
+import com.heartapp.messaging.presentation.theme.PillShape
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-
-private val ObsidianBlack = Color(0xFF000000)
-private val SurfaceBlack = Color(0xFF121212)
-private val BubbleDark = Color(0xFF1E1E1E)
-private val MetallicGold = Color(0xFFFFD700)
-private val NeonGreen = Color(0xFF39FF14)
-private val ErrorRed = Color(0xFFFF5252)
-private val TickBlue = Color(0xFF34B7F1)
-private val TickGrey = Color(0xFF666666)
 
 @Composable
 fun ChatScreen(
@@ -99,233 +97,267 @@ fun ChatScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ObsidianBlack)
-    ) {
-        Row(
+    HeartBackground {
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .background(SurfaceBlack)
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .fillMaxSize()
+                .padding(horizontal = 10.dp)
         ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    imageVector = Icons.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    tint = Color.White
-                )
-            }
-
+            // Top glass chat header
             Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .clickable(enabled = otherUser != null) {
-                        otherUser?.let { onOpenOtherProfile(it) }
-                    },
+                    .fillMaxWidth()
+                    .padding(top = 10.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(42.dp)
                         .clip(CircleShape)
-                        .background(BubbleDark),
+                        .background(HeartColors.GlassNavy)
+                        .border(1.2.dp, HeartBrushes.cyanToPurpleBorder, CircleShape)
+                        .clickable(onClick = onBack),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (!otherUser?.avatarUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = otherUser?.avatarUrl,
-                            contentDescription = "Avatar",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Text(
-                            text = (
-                                otherUser?.fullName?.trim()?.take(1)
-                                    ?: otherUser?.username?.trim()?.take(1)
-                                    ?: "H"
-                                ).uppercase(),
-                            color = MetallicGold,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = HeartColors.TextWhite,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
 
                 Spacer(modifier = Modifier.width(10.dp))
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = otherUser?.fullName?.ifBlank { "@${otherUser.username}" } ?: "",
-                        color = Color.White,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
-                    )
-                    Text(
-                        text = presenceSubtitle(
-                            otherUsername = otherUser?.username ?: "",
-                            isTyping = state.otherIsTyping,
-                            isOnline = state.otherIsOnline,
-                            lastSeen = state.otherLastSeen
-                        ),
-                        color = when {
-                            state.otherIsTyping -> NeonGreen
-                            state.otherIsOnline -> NeonGreen
-                            else -> Color(0xFFAAAAAA)
-                        },
-                        fontSize = 12.sp
-                    )
-                }
-            }
-        }
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(PillShape)
+                        .background(HeartColors.GlassNavy)
+                        .border(1.2.dp, HeartBrushes.cyanToPurpleBorder, PillShape)
+                        .clickable(enabled = otherUser != null) {
+                            otherUser?.let { onOpenOtherProfile(it) }
+                        }
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(modifier = Modifier.size(40.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(HeartColors.CardSurface)
+                                .border(1.5.dp, HeartBrushes.cyanToPurpleBorder, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (!otherUser?.avatarUrl.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = otherUser?.avatarUrl,
+                                    contentDescription = "Avatar",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                )
+                            } else {
+                                Text(
+                                    text = (
+                                        otherUser?.fullName?.trim()?.take(1)
+                                            ?: otherUser?.username?.trim()?.take(1)
+                                            ?: "H"
+                                        ).uppercase(),
+                                    color = HeartColors.CyanGlow,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp
+                                )
+                            }
+                        }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-        ) {
-            if (state.isLoading) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = NeonGreen)
-                }
-            } else if (state.messages.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (state.isBlocked) {
-                            "Messaging is disabled because of a block."
-                        } else {
-                            "No messages yet. Say hello to @${otherUser?.username ?: "user"}!"
-                        },
-                        color = Color(0xFFAAAAAA),
-                        fontSize = 14.sp,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    items(state.messages, key = { it.id }) { message ->
-                        MessageBubble(
-                            message = message,
-                            isMine = message.senderId == state.currentUserId
+                        if (state.otherIsOnline) {
+                            Box(
+                                modifier = Modifier
+                                    .size(11.dp)
+                                    .clip(CircleShape)
+                                    .background(HeartColors.OnlineGreen)
+                                    .border(2.dp, HeartColors.MidnightBlack, CircleShape)
+                                    .align(Alignment.BottomEnd)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(10.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = otherUser?.fullName?.ifBlank { "@${otherUser.username}" } ?: "",
+                            color = HeartColors.TextWhite,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = presenceSubtitle(
+                                otherUsername = otherUser?.username ?: "",
+                                isTyping = state.otherIsTyping,
+                                isOnline = state.otherIsOnline,
+                                lastSeen = state.otherLastSeen
+                            ),
+                            color = when {
+                                state.otherIsTyping -> HeartColors.CyanGlow
+                                state.otherIsOnline -> HeartColors.OnlineGreen
+                                else -> HeartColors.TextSoftGrey
+                            },
+                            fontSize = 12.sp
                         )
                     }
                 }
             }
-        }
 
-        if (state.isBlocked) {
+            // Messages area
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF2A0000))
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .weight(1f)
             ) {
-                Text(
-                    text = "You cannot send messages while blocked. Open the profile to unblock.",
-                    color = ErrorRed,
-                    fontSize = 12.sp
-                )
-            }
-        }
-
-        if (state.errorMessage != null) {
-            Text(
-                text = state.errorMessage,
-                color = ErrorRed,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-            )
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(SurfaceBlack)
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (mediaEnabled && !state.isBlocked) {
-                IconButton(
-                    onClick = { imagePicker.launch("image/*") },
-                    enabled = !state.isSending
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = "Attach photo",
-                        tint = if (state.isSending) Color(0xFF555555) else MetallicGold
-                    )
+                if (state.isLoading) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = HeartColors.ElectricBlue)
+                    }
+                } else if (state.messages.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "No messages yet. Say hello to @${otherUser?.username ?: "user"}!",
+                            color = HeartColors.TextSoftGrey,
+                            fontSize = 14.sp,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(state.messages, key = { it.id }) { message ->
+                            MessageBubble(
+                                message = message,
+                                isMine = message.senderId == state.currentUserId
+                            )
+                        }
+                    }
                 }
             }
 
-            OutlinedTextField(
-                value = state.inputText,
-                onValueChange = onInputChange,
-                placeholder = {
-                    Text(
-                        text = if (state.isBlocked) "Blocked" else "Message…",
-                        color = Color(0xFF888888)
-                    )
-                },
-                singleLine = false,
-                maxLines = 4,
-                enabled = !state.isBlocked,
-                shape = RoundedCornerShape(24.dp),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { onSend() }),
-                modifier = Modifier.weight(1f),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    disabledTextColor = Color(0xFF777777),
-                    focusedContainerColor = BubbleDark,
-                    unfocusedContainerColor = BubbleDark,
-                    disabledContainerColor = BubbleDark,
-                    focusedBorderColor = MetallicGold,
-                    unfocusedBorderColor = Color(0xFF333333),
-                    disabledBorderColor = Color(0xFF333333),
-                    cursorColor = MetallicGold
+            if (state.errorMessage != null) {
+                Text(
+                    text = state.errorMessage,
+                    color = HeartColors.ErrorRed,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
-            )
+            }
 
-            Spacer(modifier = Modifier.width(6.dp))
-
-            IconButton(
-                onClick = onSend,
-                enabled = state.inputText.isNotBlank() && !state.isSending && !state.isBlocked
+            // Bottom glowing input bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 10.dp, top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                if (state.isSending) {
-                    CircularProgressIndicator(
-                        color = NeonGreen,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(22.dp)
+                if (mediaEnabled) {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(HeartColors.GlassNavy)
+                            .border(1.2.dp, HeartBrushes.cyanToPurpleBorder, CircleShape)
+                            .clickable(enabled = !state.isSending) {
+                                imagePicker.launch("image/*")
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = "Attach photo",
+                            tint = if (state.isSending) HeartColors.TextMuted else HeartColors.CyanGlow,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(PillShape)
+                        .background(HeartColors.GlassNavy)
+                        .border(1.4.dp, HeartBrushes.cyanToPurpleBorder, PillShape)
+                        .padding(horizontal = 14.dp, vertical = 11.dp)
+                ) {
+                    if (state.inputText.isEmpty()) {
+                        Text(
+                            text = "Message…",
+                            color = HeartColors.TextSoftGrey,
+                            fontSize = 14.sp
+                        )
+                    }
+                    BasicTextField(
+                        value = state.inputText,
+                        onValueChange = onInputChange,
+                        maxLines = 4,
+                        textStyle = TextStyle(
+                            color = HeartColors.TextWhite,
+                            fontSize = 15.sp
+                        ),
+                        cursorBrush = SolidColor(HeartColors.CyanGlow),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { onSend() }),
+                        modifier = Modifier.fillMaxWidth()
                     )
-                } else {
-                    Icon(
-                        imageVector = Icons.Filled.Send,
-                        contentDescription = "Send",
-                        tint = if (state.inputText.isNotBlank() && !state.isBlocked) {
-                            NeonGreen
-                        } else {
-                            Color(0xFF555555)
-                        }
-                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                val canSend = state.inputText.isNotBlank() && !state.isSending
+
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (canSend) HeartBrushes.primaryButtonFill
+                            else SolidColor(HeartColors.GlassNavy)
+                        )
+                        .border(
+                            1.2.dp,
+                            HeartBrushes.cyanToPurpleBorder,
+                            CircleShape
+                        )
+                        .clickable(enabled = canSend, onClick = onSend),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (state.isSending) {
+                        CircularProgressIndicator(
+                            color = HeartColors.CyanGlow,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Filled.Send,
+                            contentDescription = "Send",
+                            tint = if (canSend) HeartColors.TextWhite else HeartColors.TextMuted,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
@@ -353,20 +385,36 @@ private fun MessageBubble(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start
     ) {
-        Column(
-            modifier = Modifier
+        val bubbleShape = RoundedCornerShape(
+            topStart = 18.dp,
+            topEnd = 18.dp,
+            bottomStart = if (isMine) 18.dp else 6.dp,
+            bottomEnd = if (isMine) 6.dp else 18.dp
+        )
+
+        val bubbleModifier = if (isMine) {
+            Modifier
                 .widthIn(max = 300.dp)
+                .clip(bubbleShape)
                 .background(
-                    color = if (isMine) MetallicGold else BubbleDark,
-                    shape = RoundedCornerShape(
-                        topStart = 16.dp,
-                        topEnd = 16.dp,
-                        bottomStart = if (isMine) 16.dp else 4.dp,
-                        bottomEnd = if (isMine) 4.dp else 16.dp
+                    Brush.horizontalGradient(
+                        colors = listOf(
+                            HeartColors.ElectricBlue,
+                            HeartColors.NeonPurple
+                        )
                     )
                 )
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-        ) {
+                .padding(horizontal = 12.dp, vertical = 9.dp)
+        } else {
+            Modifier
+                .widthIn(max = 300.dp)
+                .clip(bubbleShape)
+                .background(HeartColors.GlassNavy)
+                .border(1.dp, HeartBrushes.cyanToPurpleBorder, bubbleShape)
+                .padding(horizontal = 12.dp, vertical = 9.dp)
+        }
+
+        Column(modifier = bubbleModifier) {
             if (isImage) {
                 AsyncImage(
                     model = message.mediaUrl,
@@ -375,39 +423,44 @@ private fun MessageBubble(
                     modifier = Modifier
                         .widthIn(max = 240.dp)
                         .heightIn(min = 120.dp, max = 260.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(14.dp))
                 )
                 if (message.content.isNotBlank()) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = message.content,
-                        color = if (isMine) ObsidianBlack else Color.White,
+                        color = HeartColors.TextWhite,
                         fontSize = 15.sp
                     )
                 }
             } else {
                 Text(
                     text = message.content,
-                    color = if (isMine) ObsidianBlack else Color.White,
+                    color = HeartColors.TextWhite,
                     fontSize = 15.sp
                 )
             }
 
             Spacer(modifier = Modifier.height(4.dp))
+
             Row(
                 modifier = Modifier.align(Alignment.End),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = formatTime(message.createdAt),
-                    color = if (isMine) Color(0xFF555555) else Color(0xFF888888),
+                    color = Color(0xCCFFFFFF),
                     fontSize = 10.sp
                 )
                 if (isMine) {
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "✓✓",
-                        color = if (message.readAt != null) TickBlue else TickGrey,
+                        color = if (message.readAt != null) {
+                            HeartColors.CyanGlow
+                        } else {
+                            Color(0x99FFFFFF)
+                        },
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
                     )
