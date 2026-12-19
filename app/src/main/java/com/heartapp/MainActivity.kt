@@ -5,16 +5,23 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,8 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -49,6 +55,11 @@ import com.heartapp.messaging.presentation.profile.ProfileScreen
 import com.heartapp.messaging.presentation.profile.ProfileViewModel
 import com.heartapp.messaging.presentation.remoteconfig.AdminScreen
 import com.heartapp.messaging.presentation.remoteconfig.RemoteConfigViewModel
+import com.heartapp.messaging.presentation.theme.HeartBackground
+import com.heartapp.messaging.presentation.theme.HeartBrushes
+import com.heartapp.messaging.presentation.theme.HeartColors
+import com.heartapp.messaging.presentation.theme.HeartGlassCard
+import com.heartapp.messaging.presentation.theme.HeartGlowButton
 import com.heartapp.messaging.repositories.ProfileRepository
 import com.heartapp.messaging.services.SupabaseClientProvider
 import io.github.jan.supabase.auth.auth
@@ -339,25 +350,57 @@ private fun HeartAppRoot(
 
 @Composable
 private fun SplashLoadingScreen() {
-    val backgroundBrush = Brush.verticalGradient(
-        colors = listOf(Color(0xFF000000), Color(0xFF0A0A0A), Color(0xFF000000))
-    )
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(backgroundBrush),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = "HEARTAPP",
-                color = Color(0xFFFFD700),
-                fontSize = 40.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 6.sp
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            CircularProgressIndicator(color = Color(0xFF39FF14))
+    HeartBackground {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .size(96.dp)
+                        .clip(CircleShape)
+                        .background(HeartColors.GlassNavy)
+                        .border(2.5.dp, HeartBrushes.cyanToPurpleBorder, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Favorite,
+                        contentDescription = "HEARTAPP",
+                        tint = HeartColors.ElectricBlue,
+                        modifier = Modifier.size(46.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(22.dp))
+
+                Text(
+                    text = "HEARTAPP",
+                    color = HeartColors.TextWhite,
+                    fontSize = 34.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 4.sp
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = "Secure Messaging",
+                    color = HeartColors.CyanGlow,
+                    fontSize = 13.sp,
+                    letterSpacing = 2.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+
+                Spacer(modifier = Modifier.height(26.dp))
+
+                CircularProgressIndicator(
+                    color = HeartColors.ElectricBlue,
+                    strokeWidth = 3.dp
+                )
+            }
         }
     }
 }
@@ -372,72 +415,93 @@ private fun MaintenanceScreen(
     onAdminLogin: () -> Unit,
     onSignOut: () -> Unit
 ) {
-    val backgroundBrush = Brush.verticalGradient(
-        colors = listOf(Color(0xFF000000), Color(0xFF0A0A0A), Color(0xFF000000))
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(backgroundBrush)
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+    HeartBackground {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(20.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = appName.uppercase(),
-                color = Color(0xFFFFD700),
-                fontSize = 34.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 6.sp
-            )
-            Text(
-                text = "Maintenance Mode",
-                color = Color(0xFFFF5252),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 12.dp)
-            )
-            Spacer(modifier = Modifier.height(14.dp))
-            Text(
-                text = message,
-                color = Color(0xFFCCCCCC),
-                fontSize = 14.sp,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(24.dp))
+            HeartGlassCard(contentPadding = 24) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(76.dp)
+                            .clip(CircleShape)
+                            .background(HeartColors.GlassNavyLight)
+                            .border(2.dp, HeartBrushes.cyanToPurpleBorder, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Lock,
+                            contentDescription = "Maintenance",
+                            tint = HeartColors.CyanGlow,
+                            modifier = Modifier.size(36.dp)
+                        )
+                    }
 
-            Button(
-                onClick = onRetry,
-                enabled = !isRefreshing,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFFFD700),
-                    contentColor = Color.Black
-                )
-            ) {
-                if (isRefreshing) {
-                    CircularProgressIndicator(
-                        color = Color.Black,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.height(20.dp)
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text(
+                        text = appName.uppercase().ifBlank { "HEARTAPP" },
+                        color = HeartColors.TextWhite,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 3.sp
                     )
-                } else {
-                    Text("RETRY", fontWeight = FontWeight.Bold)
-                }
-            }
 
-            Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
 
-            if (isSignedIn) {
-                TextButton(onClick = onSignOut) {
-                    Text("Sign out", color = Color(0xFFFF5252))
-                }
-            } else {
-                TextButton(onClick = onAdminLogin) {
-                    Text("Admin sign in", color = Color(0xFF39FF14))
+                    Text(
+                        text = "MAINTENANCE MODE",
+                        color = HeartColors.NeonPurple,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 2.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Text(
+                        text = message,
+                        color = HeartColors.TextSoftGrey,
+                        fontSize = 14.sp,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(22.dp))
+
+                    HeartGlowButton(
+                        text = if (isRefreshing) "CHECKING..." else "RETRY",
+                        icon = Icons.Filled.Refresh,
+                        onClick = onRetry,
+                        enabled = !isRefreshing,
+                        modifier = Modifier.fillMaxWidth(),
+                        filled = true
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    if (isSignedIn) {
+                        TextButton(onClick = onSignOut) {
+                            Text(
+                                text = "Sign out",
+                                color = HeartColors.ErrorRed,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    } else {
+                        TextButton(onClick = onAdminLogin) {
+                            Text(
+                                text = "Admin sign in",
+                                color = HeartColors.CyanGlow,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                 }
             }
         }
