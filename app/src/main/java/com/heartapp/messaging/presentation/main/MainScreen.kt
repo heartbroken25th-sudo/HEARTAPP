@@ -87,6 +87,7 @@ fun MainScreen(
     onRemoveContact: (UserProfile) -> Unit,
     onOpenChat: (UserProfile) -> Unit,
     onOpenConversation: (ConversationSummary) -> Unit,
+    onOpenOtherProfile: (UserProfile) -> Unit = {},
     onOpenProfile: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAdmin: () -> Unit = {}
@@ -209,7 +210,8 @@ fun MainScreen(
                         onAddContact = onAddContact,
                         onRemoveContact = onRemoveContact,
                         onOpenChat = onOpenChat,
-                        onOpenConversation = onOpenConversation
+                        onOpenConversation = onOpenConversation,
+                        onOpenOtherProfile = onOpenOtherProfile
                     )
                     1 -> TabPlaceholder(
                         title = "UPDATES",
@@ -261,7 +263,8 @@ private fun ChatsTab(
     onAddContact: (UserProfile) -> Unit,
     onRemoveContact: (UserProfile) -> Unit,
     onOpenChat: (UserProfile) -> Unit,
-    onOpenConversation: (ConversationSummary) -> Unit
+    onOpenConversation: (ConversationSummary) -> Unit,
+    onOpenOtherProfile: (UserProfile) -> Unit
 ) {
     LaunchedEffect(Unit) {
         onLoadContacts()
@@ -359,7 +362,7 @@ private fun ChatsTab(
             if (contactsState.searchResults.isNotEmpty()) {
                 item {
                     Text(
-                        text = "SEARCH RESULTS",
+                        text = "SEARCH RESULTS (tap a row to view profile)",
                         color = MetallicGold,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
@@ -376,9 +379,7 @@ private fun ChatsTab(
                         actionEnabled = !alreadyAdded,
                         actionColor = NeonGreen,
                         onAction = { onAddContact(profile) },
-                        onRowClick = if (alreadyAdded) {
-                            { onOpenChat(profile) }
-                        } else null
+                        onRowClick = { onOpenOtherProfile(profile) }
                     )
                 }
             }
