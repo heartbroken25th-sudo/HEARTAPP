@@ -16,16 +16,26 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,8 +58,101 @@ import com.heartapp.messaging.presentation.theme.PillShape
 fun OtherProfileScreen(
     state: OtherProfileUiState,
     onMessage: (UserProfile) -> Unit,
+    onBlock: () -> Unit = {},
+    onUnblock: () -> Unit = {},
+    onReport: (String, String) -> Unit = { _, _ -> },
     onBack: () -> Unit
 ) {
+    var showReportDialog by remember { mutableStateOf(false) }
+    var reportReason by remember { mutableStateOf("") }
+    var reportDetails by remember { mutableStateOf("") }
+
+    if (showReportDialog) {
+        AlertDialog(
+            onDismissRequest = { showReportDialog = false },
+            containerColor = HeartColors.CardSurface,
+            title = {
+                Text(
+                    text = "Report User",
+                    color = HeartColors.CyanGlow,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "Tell HEARTAPP moderation why you are reporting this account.",
+                        color = HeartColors.TextSoftGrey,
+                        fontSize = 13.sp
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = reportReason,
+                        onValueChange = { reportReason = it },
+                        label = { Text("Reason") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = HeartColors.TextWhite,
+                            unfocusedTextColor = HeartColors.TextWhite,
+                            focusedContainerColor = HeartColors.GlassNavy,
+                            unfocusedContainerColor = HeartColors.GlassNavy,
+                            focusedBorderColor = HeartColors.CyanGlow,
+                            unfocusedBorderColor = HeartColors.NeonPurple,
+                            focusedLabelColor = HeartColors.CyanGlow,
+                            unfocusedLabelColor = HeartColors.TextSoftGrey,
+                            cursorColor = HeartColors.CyanGlow
+                        )
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = reportDetails,
+                        onValueChange = { reportDetails = it },
+                        label = { Text("Details (optional)") },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = HeartColors.TextWhite,
+                            unfocusedTextColor = HeartColors.TextWhite,
+                            focusedContainerColor = HeartColors.GlassNavy,
+                            unfocusedContainerColor = HeartColors.GlassNavy,
+                            focusedBorderColor = HeartColors.CyanGlow,
+                            unfocusedBorderColor = HeartColors.NeonPurple,
+                            focusedLabelColor = HeartColors.CyanGlow,
+                            unfocusedLabelColor = HeartColors.TextSoftGrey,
+                            cursorColor = HeartColors.CyanGlow
+                        )
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val reason = reportReason.trim()
+                        if (reason.isNotBlank()) {
+                            onReport(reason, reportDetails.trim())
+                            reportReason = ""
+                            reportDetails = ""
+                            showReportDialog = false
+                        }
+                    }
+                ) {
+                    Text(
+                        text = "Submit Report",
+                        color = HeartColors.ErrorRed,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReportDialog = false }) {
+                    Text("Cancel", color = HeartColors.TextSoftGrey)
+                }
+            }
+        )
+    }
+
     HeartBackground {
         Column(
             modifier = Modifier
@@ -57,7 +160,6 @@ fun OtherProfileScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
         ) {
-            // Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -258,7 +360,7 @@ fun OtherProfileScreen(
                             } else {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
-                                        imageVector = Icons.Filled.Person,
+                                        imageVector = Icons.Filled.Lock,
                                         contentDescription = "Hidden",
                                         tint = HeartColors.TextSoftGrey,
                                         modifier = Modifier.size(16.dp)
@@ -281,6 +383,37 @@ fun OtherProfileScreen(
                             onClick = { onMessage(profile) },
                             modifier = Modifier.fillMaxWidth(),
                             filled = true
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            HeartGlowButton(
+                                text = "BLOCK",
+                                icon = Icons.Filled.Lock,
+                                onClick = onBlock,
+                                modifier = Modifier.weight(1f),
+                                filled = false
+                            )
+                            HeartGlowButton(
+                                text = "UNBLOCK",
+                                icon = Icons.Filled.Check,
+                                onClick = onUnblock,
+                                modifier = Modifier.weight(1f),
+                                filled = false
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        HeartGlowButton(
+                            text = "REPORT",
+                            onClick = { showReportDialog = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            filled = false
                         )
 
                         Spacer(modifier = Modifier.height(10.dp))
