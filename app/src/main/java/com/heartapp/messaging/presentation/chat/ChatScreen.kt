@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -54,11 +55,11 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.heartapp.messaging.models.Message
 import com.heartapp.messaging.models.UserProfile
-import com.heartapp.messaging.presentation.theme.HeartBackground
 import com.heartapp.messaging.presentation.theme.HeartBrushes
 import com.heartapp.messaging.presentation.theme.HeartColors
 import com.heartapp.messaging.presentation.theme.HeartDefaultAvatar
 import com.heartapp.messaging.presentation.theme.PillShape
+import com.heartapp.messaging.services.AppSettingsCache
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -68,6 +69,8 @@ import java.util.TimeZone
 fun ChatScreen(
     state: ChatUiState,
     mediaEnabled: Boolean = true,
+    wallpaperStyle: String = AppSettingsCache.WALLPAPER_DEFAULT,
+    fontSizeSp: Int = 15,
     onOpenOtherProfile: (UserProfile) -> Unit = {},
     onInputChange: (String) -> Unit,
     onSend: () -> Unit,
@@ -97,7 +100,7 @@ fun ChatScreen(
         }
     }
 
-    HeartBackground {
+    HeartChatWallpaper(style = wallpaperStyle) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -242,7 +245,8 @@ fun ChatScreen(
                         items(state.messages, key = { it.id }) { message ->
                             MessageBubble(
                                 message = message,
-                                isMine = message.senderId == state.currentUserId
+                                isMine = message.senderId == state.currentUserId,
+                                fontSizeSp = fontSizeSp
                             )
                         }
                     }
@@ -356,6 +360,57 @@ fun ChatScreen(
     }
 }
 
+@Composable
+private fun HeartChatWallpaper(
+    style: String,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val backgroundModifier = when (style) {
+        AppSettingsCache.WALLPAPER_NEBULA -> Modifier.background(
+            Brush.verticalGradient(
+                listOf(
+                    Color(0xFF0A0525),
+                    Color(0xFF1A0A3E),
+                    Color(0xFF0D0520)
+                )
+            )
+        )
+        AppSettingsCache.WALLPAPER_OCEAN -> Modifier.background(
+            Brush.verticalGradient(
+                listOf(
+                    Color(0xFF041224),
+                    Color(0xFF0A2A4D),
+                    Color(0xFF041628)
+                )
+            )
+        )
+        AppSettingsCache.WALLPAPER_MIDNIGHT -> Modifier.background(Color(0xFF030408))
+        AppSettingsCache.WALLPAPER_AURORA -> Modifier.background(
+            Brush.verticalGradient(
+                listOf(
+                    Color(0xFF021B1C),
+                    Color(0xFF0A3A3D),
+                    Color(0xFF062024)
+                )
+            )
+        )
+        else -> Modifier.background(HeartBrushes.ambientBackground)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(backgroundModifier)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(HeartBrushes.softBlueGlow)
+        )
+        content()
+    }
+}
+
 private fun readUriBytes(context: Context, uri: Uri): ByteArray? {
     return try {
         context.contentResolver.openInputStream(uri)?.use { stream ->
@@ -369,7 +424,8 @@ private fun readUriBytes(context: Context, uri: Uri): ByteArray? {
 @Composable
 private fun MessageBubble(
     message: Message,
-    isMine: Boolean
+    isMine: Boolean,
+    fontSizeSp: Int
 ) {
     val isImage = message.messageType == "image" && !message.mediaUrl.isNullOrBlank()
 
@@ -422,14 +478,14 @@ private fun MessageBubble(
                     Text(
                         text = message.content,
                         color = HeartColors.TextWhite,
-                        fontSize = 15.sp
+                        fontSize = fontSizeSp.sp
                     )
                 }
             } else {
                 Text(
                     text = message.content,
                     color = HeartColors.TextWhite,
-                    fontSize = 15.sp
+                    fontSize = fontSizeSp.sp
                 )
             }
 
