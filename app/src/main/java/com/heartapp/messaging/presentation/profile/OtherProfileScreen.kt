@@ -1,6 +1,8 @@
 package com.heartapp.messaging.presentation.profile
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,27 +13,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -40,282 +38,266 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.heartapp.messaging.models.UserProfile
-
-private val ObsidianBlack = Color(0xFF000000)
-private val SurfaceBlack = Color(0xFF121212)
-private val MetallicGold = Color(0xFFFFD700)
-private val NeonGreen = Color(0xFF39FF14)
-private val ErrorRed = Color(0xFFFF5252)
+import com.heartapp.messaging.presentation.theme.HeartBackground
+import com.heartapp.messaging.presentation.theme.HeartBrushes
+import com.heartapp.messaging.presentation.theme.HeartColors
+import com.heartapp.messaging.presentation.theme.HeartGlassCard
+import com.heartapp.messaging.presentation.theme.HeartGlowButton
+import com.heartapp.messaging.presentation.theme.HeartSectionHeader
+import com.heartapp.messaging.presentation.theme.PillShape
 
 @Composable
 fun OtherProfileScreen(
     state: OtherProfileUiState,
     onMessage: (UserProfile) -> Unit,
-    onBlock: () -> Unit,
-    onUnblock: () -> Unit,
-    onReport: (String, String) -> Unit,
     onBack: () -> Unit
 ) {
-    var showReportDialog by remember { mutableStateOf(false) }
-
-    if (showReportDialog) {
-        ReportDialog(
-            isBusy = state.isBusy,
-            onDismiss = { showReportDialog = false },
-            onSubmit = { reason, details ->
-                onReport(reason, details)
-                showReportDialog = false
-            }
-        )
-    }
-
-    val backgroundBrush = Brush.verticalGradient(
-        colors = listOf(ObsidianBlack, Color(0xFF0A0A0A), ObsidianBlack)
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(backgroundBrush)
-    ) {
+    HeartBackground {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 16.dp)
         ) {
+            // Header
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Start
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                TextButton(onClick = onBack) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(PillShape)
+                        .clickable(onClick = onBack)
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = HeartColors.CyanGlow,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "← Back",
-                        color = NeonGreen,
-                        fontWeight = FontWeight.SemiBold
+                        text = "Back",
+                        color = HeartColors.TextWhite,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium
                     )
                 }
+
+                Text(
+                    text = "HEARTAPP",
+                    color = HeartColors.TextWhite,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 2.sp
+                )
+
+                Spacer(modifier = Modifier.width(48.dp))
             }
 
-            Text(
-                text = "HEARTAPP",
-                color = MetallicGold,
-                fontSize = 30.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 6.sp
-            )
-            Text(
-                text = "User Profile",
-                color = Color.White,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             when {
                 state.isLoading -> {
-                    CircularProgressIndicator(color = NeonGreen)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 60.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = HeartColors.ElectricBlue)
+                    }
                 }
-                state.errorMessage != null && state.profile == null -> {
-                    Text(
-                        text = state.errorMessage,
-                        color = ErrorRed,
-                        fontSize = 14.sp,
-                        textAlign = TextAlign.Center
-                    )
+
+                state.errorMessage != null -> {
+                    HeartGlassCard(contentPadding = 20) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "Profile not available",
+                                color = HeartColors.ErrorRed,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = state.errorMessage,
+                                color = HeartColors.TextSoftGrey,
+                                fontSize = 13.sp,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(14.dp))
+                            HeartGlowButton(
+                                text = "Back",
+                                onClick = onBack,
+                                modifier = Modifier.fillMaxWidth(),
+                                filled = false
+                            )
+                        }
+                    }
                 }
+
                 state.profile == null -> {
                     Text(
                         text = "No profile loaded",
-                        color = Color(0xFFAAAAAA),
-                        fontSize = 14.sp
+                        color = HeartColors.TextSoftGrey,
+                        fontSize = 14.sp,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
                     )
                 }
+
                 else -> {
                     val profile = state.profile
                     if (profile != null) {
-                        Box(
+                        // Identity block
+                        Row(
                             modifier = Modifier
-                                .size(120.dp)
-                                .clip(CircleShape)
-                                .background(SurfaceBlack),
-                            contentAlignment = Alignment.Center
+                                .fillMaxWidth()
+                                .padding(top = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (profile.showAvatar && !profile.avatarUrl.isNullOrBlank()) {
-                                AsyncImage(
-                                    model = profile.avatarUrl,
-                                    contentDescription = "Profile picture",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            } else {
-                                Text(
-                                    text = profile.fullName
-                                        .trim()
-                                        .take(1)
-                                        .uppercase()
-                                        .ifBlank {
-                                            profile.username
-                                                .trim()
-                                                .take(1)
-                                                .uppercase()
-                                                .ifBlank { "H" }
-                                        },
-                                    color = MetallicGold,
-                                    fontSize = 44.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Text(
-                            text = profile.fullName.ifBlank { "@${profile.username}" },
-                            color = Color.White,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "@${profile.username}",
-                            color = MetallicGold,
-                            fontSize = 16.sp,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        val presenceLine = when {
-                            profile.showOnline && profile.online -> "Online"
-                            profile.showLastSeen && !profile.lastSeen.isNullOrBlank() -> "Last seen recently"
-                            else -> ""
-                        }
-
-                        if (presenceLine.isNotBlank()) {
-                            Text(
-                                text = presenceLine,
-                                color = if (profile.online) NeonGreen else Color(0xFFAAAAAA),
-                                fontSize = 13.sp
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                        }
-
-                        if (profile.showAbout) {
-                            Text(
-                                text = profile.about.ifBlank { "No bio yet" },
-                                color = Color(0xFFCCCCCC),
-                                fontSize = 14.sp,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(horizontal = 8.dp)
-                            )
-                        } else {
-                            Text(
-                                text = "About hidden by privacy settings",
-                                color = Color(0xFF888888),
-                                fontSize = 13.sp
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        if (!state.isSelfProfile) {
-                            Button(
-                                onClick = { onMessage(profile) },
-                                enabled = !state.isBusy && !state.isBlockedByMe,
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(52.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MetallicGold,
-                                    contentColor = ObsidianBlack
-                                )
+                                    .size(104.dp)
+                                    .clip(CircleShape)
+                                    .background(HeartColors.CardSurface)
+                                    .border(2.5.dp, HeartBrushes.cyanToPurpleBorder, CircleShape),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text("MESSAGE", fontWeight = FontWeight.Bold)
+                                if (profile.showAvatar && !profile.avatarUrl.isNullOrBlank()) {
+                                    AsyncImage(
+                                        model = profile.avatarUrl,
+                                        contentDescription = "Profile picture",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(88.dp)
+                                            .clip(CircleShape)
+                                    )
+                                } else {
+                                    Text(
+                                        text = profile.fullName
+                                            .trim()
+                                            .take(1)
+                                            .uppercase()
+                                            .ifBlank {
+                                                profile.username
+                                                    .trim()
+                                                    .take(1)
+                                                    .uppercase()
+                                                    .ifBlank { "H" }
+                                            },
+                                        color = HeartColors.CyanGlow,
+                                        fontSize = 40.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+
+                                if (profile.showOnline && profile.online) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(18.dp)
+                                            .clip(CircleShape)
+                                            .background(HeartColors.OnlineGreen)
+                                            .border(2.5.dp, HeartColors.MidnightBlack, CircleShape)
+                                            .align(Alignment.BottomEnd)
+                                    )
+                                }
                             }
 
+                            Spacer(modifier = Modifier.width(14.dp))
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = profile.fullName.ifBlank { "@${profile.username}" },
+                                        color = HeartColors.TextWhite,
+                                        fontSize = 22.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Icon(
+                                        imageVector = Icons.Filled.Check,
+                                        contentDescription = "Verified",
+                                        tint = HeartColors.ElectricBlue,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(3.dp))
+
+                                Text(
+                                    text = "@${profile.username}",
+                                    color = HeartColors.ElectricBlue,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                PresencePill(profile = profile)
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        // Bio / About glass card
+                        HeartGlassCard(contentPadding = 16) {
+                            HeartSectionHeader(title = "About")
                             Spacer(modifier = Modifier.height(10.dp))
 
-                            if (state.isBlockedByMe) {
-                                OutlinedButton(
-                                    onClick = onUnblock,
-                                    enabled = !state.isBusy,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = ButtonDefaults.outlinedButtonColors(
-                                        contentColor = NeonGreen
-                                    )
-                                ) {
-                                    Text(
-                                        text = if (state.isBusy) "UNBLOCKING..." else "UNBLOCK USER",
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            } else {
-                                OutlinedButton(
-                                    onClick = onBlock,
-                                    enabled = !state.isBusy,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = ButtonDefaults.outlinedButtonColors(
-                                        contentColor = ErrorRed
-                                    )
-                                ) {
-                                    Text(
-                                        text = if (state.isBusy) "BLOCKING..." else "BLOCK USER",
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            OutlinedButton(
-                                onClick = { showReportDialog = true },
-                                enabled = !state.isBusy,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = Color(0xFFAAAAAA)
+                            if (profile.showAbout) {
+                                Text(
+                                    text = profile.about.ifBlank { "No bio yet" },
+                                    color = HeartColors.TextWhite,
+                                    fontSize = 14.sp
                                 )
-                            ) {
-                                Text("REPORT USER", fontWeight = FontWeight.SemiBold)
+                            } else {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Person,
+                                        contentDescription = "Hidden",
+                                        tint = HeartColors.TextSoftGrey,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "About hidden by privacy settings",
+                                        color = HeartColors.TextSoftGrey,
+                                        fontSize = 13.sp
+                                    )
+                                }
                             }
-                        } else {
-                            Text(
-                                text = "This is your own profile.",
-                                color = Color(0xFF888888),
-                                fontSize = 13.sp
-                            )
                         }
 
-                        if (state.successMessage != null) {
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = state.successMessage,
-                                color = NeonGreen,
-                                fontSize = 13.sp
-                            )
-                        }
-                        if (state.errorMessage != null && state.profile != null) {
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = state.errorMessage,
-                                color = ErrorRed,
-                                fontSize = 13.sp
-                            )
-                        }
+                        Spacer(modifier = Modifier.height(18.dp))
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                        // Action buttons
+                        HeartGlowButton(
+                            text = "MESSAGE",
+                            icon = Icons.Filled.Email,
+                            onClick = { onMessage(profile) },
+                            modifier = Modifier.fillMaxWidth(),
+                            filled = true
+                        )
 
-                        OutlinedButton(
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        HeartGlowButton(
+                            text = "BACK",
                             onClick = onBack,
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = Color.White
-                            )
-                        ) {
-                            Text("BACK")
-                        }
+                            filled = false
+                        )
+
+                        Spacer(modifier = Modifier.height(28.dp))
                     }
                 }
             }
@@ -324,79 +306,36 @@ fun OtherProfileScreen(
 }
 
 @Composable
-private fun ReportDialog(
-    isBusy: Boolean,
-    onDismiss: () -> Unit,
-    onSubmit: (String, String) -> Unit
-) {
-    var reason by remember { mutableStateOf("") }
-    var details by remember { mutableStateOf("") }
+private fun PresencePill(profile: UserProfile) {
+    val showOnline = profile.showOnline && profile.online
+    val showLastSeen = profile.showLastSeen && !profile.lastSeen.isNullOrBlank()
 
-    AlertDialog(
-        onDismissRequest = { if (!isBusy) onDismiss() },
-        containerColor = SurfaceBlack,
-        title = {
-            Text(
-                text = "Report user",
-                color = MetallicGold,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    value = reason,
-                    onValueChange = { reason = it },
-                    label = { Text("Reason (e.g. Spam, Harassment)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = MetallicGold,
-                        unfocusedBorderColor = Color(0xFF333333),
-                        focusedLabelColor = MetallicGold,
-                        unfocusedLabelColor = Color(0xFFAAAAAA),
-                        cursorColor = MetallicGold
-                    )
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = details,
-                    onValueChange = { details = it },
-                    label = { Text("Details (optional)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = MetallicGold,
-                        unfocusedBorderColor = Color(0xFF333333),
-                        focusedLabelColor = MetallicGold,
-                        unfocusedLabelColor = Color(0xFFAAAAAA),
-                        cursorColor = MetallicGold
-                    )
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onSubmit(reason, details) },
-                enabled = !isBusy && reason.isNotBlank()
-            ) {
-                Text(
-                    text = if (isBusy) "SUBMITTING..." else "SUBMIT REPORT",
-                    color = MetallicGold,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                enabled = !isBusy
-            ) {
-                Text("Cancel", color = Color(0xFFAAAAAA))
-            }
-        }
-    )
+    if (!showOnline && !showLastSeen) return
+
+    val text = if (showOnline) "Online" else "Last seen recently"
+    val dotColor = if (showOnline) HeartColors.OnlineGreen else HeartColors.TextSoftGrey
+    val borderColor = if (showOnline) HeartColors.OnlineGreen else HeartColors.NeonPurple
+
+    Row(
+        modifier = Modifier
+            .clip(PillShape)
+            .background(HeartColors.GlassNavy)
+            .border(1.dp, borderColor, PillShape)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(dotColor)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = text,
+            color = dotColor,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
 }
