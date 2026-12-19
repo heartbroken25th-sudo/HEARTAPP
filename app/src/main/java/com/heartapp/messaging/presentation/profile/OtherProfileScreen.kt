@@ -14,13 +14,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,8 +51,24 @@ private val ErrorRed = Color(0xFFFF5252)
 fun OtherProfileScreen(
     state: OtherProfileUiState,
     onMessage: (UserProfile) -> Unit,
+    onBlock: () -> Unit,
+    onUnblock: () -> Unit,
+    onReport: (String, String) -> Unit,
     onBack: () -> Unit
 ) {
+    var showReportDialog by remember { mutableStateOf(false) }
+
+    if (showReportDialog) {
+        ReportDialog(
+            isBusy = state.isBusy,
+            onDismiss = { showReportDialog = false },
+            onSubmit = { reason, details ->
+                onReport(reason, details)
+                showReportDialog = false
+            }
+        )
+    }
+
     val backgroundBrush = Brush.verticalGradient(
         colors = listOf(ObsidianBlack, Color(0xFF0A0A0A), ObsidianBlack)
     )
@@ -96,7 +119,7 @@ fun OtherProfileScreen(
                 state.isLoading -> {
                     CircularProgressIndicator(color = NeonGreen)
                 }
-                state.errorMessage != null -> {
+                state.errorMessage != null && state.profile == null -> {
                     Text(
                         text = state.errorMessage,
                         color = ErrorRed,
@@ -198,20 +221,91 @@ fun OtherProfileScreen(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        Button(
-                            onClick = { onMessage(profile) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MetallicGold,
-                                contentColor = ObsidianBlack
+                        if (!state.isSelfProfile) {
+                            Button(
+                                onClick = { onMessage(profile) },
+                                enabled = !state.isBusy && !state.isBlockedByMe,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MetallicGold,
+                                    contentColor = ObsidianBlack
+                                )
+                            ) {
+                                Text("MESSAGE", fontWeight = FontWeight.Bold)
+                            }
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            if (state.isBlockedByMe) {
+                                OutlinedButton(
+                                    onClick = onUnblock,
+                                    enabled = !state.isBusy,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = NeonGreen
+                                    )
+                                ) {
+                                    Text(
+                                        text = if (state.isBusy) "UNBLOCKING..." else "UNBLOCK USER",
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = onBlock,
+                                    enabled = !state.isBusy,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = ErrorRed
+                                    )
+                                ) {
+                                    Text(
+                                        text = if (state.isBusy) "BLOCKING..." else "BLOCK USER",
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            OutlinedButton(
+                                onClick = { showReportDialog = true },
+                                enabled = !state.isBusy,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = Color(0xFFAAAAAA)
+                                )
+                            ) {
+                                Text("REPORT USER", fontWeight = FontWeight.SemiBold)
+                            }
+                        } else {
+                            Text(
+                                text = "This is your own profile.",
+                                color = Color(0xFF888888),
+                                fontSize = 13.sp
                             )
-                        ) {
-                            Text("MESSAGE", fontWeight = FontWeight.Bold)
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                        if (state.successMessage != null) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = state.successMessage,
+                                color = NeonGreen,
+                                fontSize = 13.sp
+                            )
+                        }
+                        if (state.errorMessage != null && state.profile != null) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = state.errorMessage,
+                                color = ErrorRed,
+                                fontSize = 13.sp
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
 
                         OutlinedButton(
                             onClick = onBack,
@@ -227,4 +321,82 @@ fun OtherProfileScreen(
             }
         }
     }
+}
+
+@Composable
+private fun ReportDialog(
+    isBusy: Boolean,
+    onDismiss: () -> Unit,
+    onSubmit: (String, String) -> Unit
+) {
+    var reason by remember { mutableStateOf("") }
+    var details by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = { if (!isBusy) onDismiss() },
+        containerColor = SurfaceBlack,
+        title = {
+            Text(
+                text = "Report user",
+                color = MetallicGold,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = reason,
+                    onValueChange = { reason = it },
+                    label = { Text("Reason (e.g. Spam, Harassment)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedBorderColor = MetallicGold,
+                        unfocusedBorderColor = Color(0xFF333333),
+                        focusedLabelColor = MetallicGold,
+                        unfocusedLabelColor = Color(0xFFAAAAAA),
+                        cursorColor = MetallicGold
+                    )
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = details,
+                    onValueChange = { details = it },
+                    label = { Text("Details (optional)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedBorderColor = MetallicGold,
+                        unfocusedBorderColor = Color(0xFF333333),
+                        focusedLabelColor = MetallicGold,
+                        unfocusedLabelColor = Color(0xFFAAAAAA),
+                        cursorColor = MetallicGold
+                    )
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSubmit(reason, details) },
+                enabled = !isBusy && reason.isNotBlank()
+            ) {
+                Text(
+                    text = if (isBusy) "SUBMITTING..." else "SUBMIT REPORT",
+                    color = MetallicGold,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isBusy
+            ) {
+                Text("Cancel", color = Color(0xFFAAAAAA))
+            }
+        }
+    )
 }
