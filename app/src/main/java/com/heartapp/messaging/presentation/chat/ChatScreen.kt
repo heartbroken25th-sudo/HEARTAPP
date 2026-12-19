@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,6 +57,7 @@ import com.heartapp.messaging.models.UserProfile
 import com.heartapp.messaging.presentation.theme.HeartBackground
 import com.heartapp.messaging.presentation.theme.HeartBrushes
 import com.heartapp.messaging.presentation.theme.HeartColors
+import com.heartapp.messaging.presentation.theme.HeartDefaultAvatar
 import com.heartapp.messaging.presentation.theme.PillShape
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -103,7 +103,6 @@ fun ChatScreen(
                 .fillMaxSize()
                 .padding(horizontal = 10.dp)
         ) {
-            // Top glass chat header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -160,15 +159,10 @@ fun ChatScreen(
                                         .clip(CircleShape)
                                 )
                             } else {
-                                Text(
-                                    text = (
-                                        otherUser?.fullName?.trim()?.take(1)
-                                            ?: otherUser?.username?.trim()?.take(1)
-                                            ?: "H"
-                                        ).uppercase(),
-                                    color = HeartColors.CyanGlow,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp
+                                HeartDefaultAvatar(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
                                 )
                             }
                         }
@@ -213,7 +207,6 @@ fun ChatScreen(
                 }
             }
 
-            // Messages area
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -265,7 +258,6 @@ fun ChatScreen(
                 )
             }
 
-            // Bottom glowing input bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
