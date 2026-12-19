@@ -2,11 +2,11 @@ package com.heartapp.messaging
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -29,12 +29,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -92,9 +92,7 @@ class MainActivity : FragmentActivity() {
                     onDeepLinkConsumed = { deepLinkUsername.value = null }
                 )
                 if (lockedState.value) {
-                    BackHandler {
-                        // Consume back while locked so the app doesn't close
-                    }
+                    BackHandler { }
                     BiometricLockScreen(
                         appName = "HEARTAPP",
                         onAuthenticated = { lockedState.value = false },
@@ -175,6 +173,8 @@ private fun HeartAppRoot(
     otherProfileViewModel: OtherProfileViewModel = viewModel(),
     settingsViewModel: SettingsViewModel = viewModel()
 ) {
+    val context = LocalContext.current
+
     val authState by authViewModel.uiState.collectAsState()
     val profileState by profileViewModel.uiState.collectAsState()
     val contactsState by contactsViewModel.uiState.collectAsState()
@@ -188,7 +188,6 @@ private fun HeartAppRoot(
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showAdmin by rememberSaveable { mutableStateOf(false) }
     var bypassMaintenanceLogin by rememberSaveable { mutableStateOf(false) }
-    var chatPartner by remember { mutableStateOf<UserProfile?>(null) }
     var otherUsernameToView by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
@@ -295,6 +294,16 @@ private fun HeartAppRoot(
                         onWallpaperChange = settingsViewModel::setWallpaper,
                         onFontSizeChange = settingsViewModel::setFontSize,
                         onBiometricChange = settingsViewModel::setBiometricLock,
+                        onChatWithOwner = {
+                            chatViewModel.openOwnerChat(
+                                onFailure = { message ->
+                                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                },
+                                onSuccess = {
+                                    showSettings = false
+                                }
+                            )
+                        },
                         onOpenProfile = {
                             showSettings = false
                             showProfile = true
@@ -309,7 +318,6 @@ private fun HeartAppRoot(
                             showProfile = false
                             showAdmin = false
                             chatViewModel.closeChat()
-                            chatPartner = null
                             otherUsernameToView = null
                             otherProfileViewModel.clear()
                             contactsViewModel.reset()
@@ -338,7 +346,6 @@ private fun HeartAppRoot(
                             showSettings = false
                             showAdmin = false
                             chatViewModel.closeChat()
-                            chatPartner = null
                             otherUsernameToView = null
                             otherProfileViewModel.clear()
                             contactsViewModel.reset()
@@ -358,7 +365,6 @@ private fun HeartAppRoot(
                         state = otherProfileState,
                         onMessage = { profile ->
                             chatViewModel.openChat(profile)
-                            chatPartner = profile
                             otherUsernameToView = null
                             otherProfileViewModel.clear()
                         },
@@ -372,10 +378,9 @@ private fun HeartAppRoot(
                     )
                 }
 
-                chatPartner != null -> {
+                chatState.otherUser != null -> {
                     BackHandler {
                         chatViewModel.closeChat()
-                        chatPartner = null
                         conversationsViewModel.loadConversations()
                     }
                     ChatScreen(
@@ -389,7 +394,6 @@ private fun HeartAppRoot(
                         onImagePicked = chatViewModel::sendImage,
                         onBack = {
                             chatViewModel.closeChat()
-                            chatPartner = null
                             conversationsViewModel.loadConversations()
                         }
                     )
@@ -408,7 +412,6 @@ private fun HeartAppRoot(
                     onRemoveContact = contactsViewModel::removeContact,
                     onOpenChat = { profile ->
                         chatViewModel.openChat(profile)
-                        chatPartner = profile
                     },
                     onOpenConversation = { summary ->
                         val profile = UserProfile(
@@ -418,7 +421,6 @@ private fun HeartAppRoot(
                             avatarUrl = summary.otherAvatarUrl
                         )
                         chatViewModel.openChat(profile)
-                        chatPartner = profile
                     },
                     onOpenOtherProfile = openOtherProfile,
                     onOpenProfile = { showProfile = true },
