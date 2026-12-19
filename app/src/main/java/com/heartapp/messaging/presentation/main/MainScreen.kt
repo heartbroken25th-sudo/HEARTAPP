@@ -1,6 +1,7 @@
 package com.heartapp.messaging.presentation.main
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,31 +18,26 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,8 +47,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -65,14 +64,15 @@ import com.heartapp.messaging.models.RemoteConfigData
 import com.heartapp.messaging.models.UserProfile
 import com.heartapp.messaging.presentation.chat.ConversationsUiState
 import com.heartapp.messaging.presentation.contacts.ContactsUiState
+import com.heartapp.messaging.presentation.theme.HeartBackground
+import com.heartapp.messaging.presentation.theme.HeartBrushes
+import com.heartapp.messaging.presentation.theme.HeartCircleIconButton
+import com.heartapp.messaging.presentation.theme.HeartColors
+import com.heartapp.messaging.presentation.theme.HeartGlassCard
+import com.heartapp.messaging.presentation.theme.HeartGlowButton
+import com.heartapp.messaging.presentation.theme.HeartSectionHeader
+import com.heartapp.messaging.presentation.theme.PillShape
 
-private val ObsidianBlack = Color(0xFF000000)
-private val SurfaceBlack = Color(0xFF121212)
-private val MetallicGold = Color(0xFFFFD700)
-private val NeonGreen = Color(0xFF39FF14)
-private val ErrorRed = Color(0xFFFF5252)
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     contactsState: ContactsUiState,
@@ -94,113 +94,110 @@ fun MainScreen(
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
 
-    Scaffold(
-        containerColor = ObsidianBlack,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = remoteConfig.appName.uppercase(),
-                        color = MetallicGold,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 4.sp
-                    )
-                },
-                actions = {
-                    IconButton(onClick = { selectedTab = 0 }) {
-                        Icon(
-                            imageVector = Icons.Filled.Search,
-                            contentDescription = "Search",
-                            tint = Color.White
-                        )
-                    }
-                    if (isAdmin) {
-                        IconButton(onClick = onOpenAdmin) {
-                            Icon(
-                                imageVector = Icons.Filled.Lock,
-                                contentDescription = "Admin Control Centre",
-                                tint = MetallicGold
-                            )
-                        }
-                    }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(
-                            imageVector = Icons.Filled.Settings,
-                            contentDescription = "Settings",
-                            tint = Color.White
-                        )
-                    }
-                    IconButton(onClick = onOpenProfile) {
-                        Icon(
-                            imageVector = Icons.Filled.Person,
-                            contentDescription = "Profile",
-                            tint = NeonGreen
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = ObsidianBlack
-                )
-            )
-        },
-        bottomBar = {
-            NavigationBar(containerColor = SurfaceBlack) {
-                NavigationBarItem(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    icon = { Icon(Icons.Filled.Email, contentDescription = "Chats") },
-                    label = { Text("CHATS") },
-                    colors = heartNavItemColors()
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    icon = { Icon(Icons.Filled.Refresh, contentDescription = "Updates") },
-                    label = { Text("UPDATES") },
-                    colors = heartNavItemColors()
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    icon = { Icon(Icons.Filled.Face, contentDescription = "Communities") },
-                    label = { Text("COMMUNITIES") },
-                    colors = heartNavItemColors()
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 3,
-                    onClick = { selectedTab = 3 },
-                    icon = { Icon(Icons.Filled.Call, contentDescription = "Calls") },
-                    label = { Text("CALLS") },
-                    colors = heartNavItemColors()
-                )
-            }
-        }
-    ) { innerPadding ->
+    HeartBackground {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(ObsidianBlack)
-                .padding(innerPadding)
+                .padding(horizontal = 16.dp)
         ) {
-            if (remoteConfig.announcement.isNotBlank()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .background(Color(0xFF1E1A00), RoundedCornerShape(10.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                ) {
+            // Top glowing header
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 14.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Glowing heart badge
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(HeartColors.GlassNavy)
+                            .border(1.5.dp, HeartBrushes.cyanToPurpleBorder, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Favorite,
+                            contentDescription = "HEARTAPP Logo",
+                            tint = HeartColors.ElectricBlue,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(10.dp))
+
                     Text(
-                        text = remoteConfig.announcement,
-                        color = MetallicGold,
-                        fontSize = 13.sp
+                        text = remoteConfig.appName.uppercase().ifBlank { "HEARTAPP" },
+                        color = HeartColors.TextWhite,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.5.sp
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HeartCircleIconButton(
+                        icon = Icons.Filled.Search,
+                        contentDescription = "Search",
+                        onClick = { selectedTab = 0 }
+                    )
+
+                    if (isAdmin) {
+                        HeartCircleIconButton(
+                            icon = Icons.Filled.Lock,
+                            contentDescription = "Admin Control Centre",
+                            onClick = onOpenAdmin
+                        )
+                    }
+
+                    HeartCircleIconButton(
+                        icon = Icons.Filled.Settings,
+                        contentDescription = "Settings",
+                        onClick = onOpenSettings
+                    )
+
+                    HeartCircleIconButton(
+                        icon = Icons.Filled.Person,
+                        contentDescription = "Profile",
+                        onClick = onOpenProfile,
+                        showOnlineDot = true
                     )
                 }
             }
 
-            Box(modifier = Modifier.weight(1f)) {
+            // Announcement banner (remote config)
+            if (remoteConfig.announcement.isNotBlank()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 10.dp)
+                        .clip(PillShape)
+                        .background(HeartColors.GlassNavy)
+                        .border(1.dp, HeartBrushes.cyanToPurpleBorder, PillShape)
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = remoteConfig.announcement,
+                        color = HeartColors.CyanGlow,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+
+            // Main content per tab
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
                 when (selectedTab) {
-                    0 -> ChatsTab(
+                    0 -> ChatsTabContent(
                         contactsState = contactsState,
                         conversationsState = conversationsState,
                         onLoadContacts = onLoadContacts,
@@ -213,47 +210,47 @@ fun MainScreen(
                         onOpenConversation = onOpenConversation,
                         onOpenOtherProfile = onOpenOtherProfile
                     )
-                    1 -> TabPlaceholder(
+                    1 -> FeaturePlaceholderTab(
                         title = "UPDATES",
                         subtitle = if (remoteConfig.features.statusUpdates) {
-                            "Status updates will appear here in Stage 8."
+                            "24-hour status updates will appear here in Stage 8."
                         } else {
-                            "Status updates are currently disabled."
-                        }
+                            "Status updates are currently disabled by the administrator."
+                        },
+                        icon = Icons.Filled.Refresh
                     )
-                    2 -> TabPlaceholder(
+                    2 -> FeaturePlaceholderTab(
                         title = "COMMUNITIES",
                         subtitle = if (remoteConfig.features.communities) {
                             "Communities and Channels will appear here in Stage 10."
                         } else {
-                            "Communities are currently disabled."
-                        }
+                            "Communities are currently disabled by the administrator."
+                        },
+                        icon = Icons.Filled.Face
                     )
-                    3 -> TabPlaceholder(
+                    3 -> FeaturePlaceholderTab(
                         title = "CALLS",
                         subtitle = if (remoteConfig.features.calls) {
-                            "Voice and video call history will appear here in Stage 9."
+                            "Voice and video calls will appear here in Stage 9."
                         } else {
-                            "Calls are currently disabled."
-                        }
+                            "Calls are currently disabled by the administrator."
+                        },
+                        icon = Icons.Filled.Call
                     )
                 }
             }
+
+            // Floating glowing bottom bar
+            HeartFloatingBottomBar(
+                selectedTab = selectedTab,
+                onSelectTab = { selectedTab = it }
+            )
         }
     }
 }
 
 @Composable
-private fun heartNavItemColors() = NavigationBarItemDefaults.colors(
-    selectedIconColor = ObsidianBlack,
-    selectedTextColor = MetallicGold,
-    indicatorColor = MetallicGold,
-    unselectedIconColor = Color(0xFFAAAAAA),
-    unselectedTextColor = Color(0xFFAAAAAA)
-)
-
-@Composable
-private fun ChatsTab(
+private fun ChatsTabContent(
     contactsState: ContactsUiState,
     conversationsState: ConversationsUiState,
     onLoadContacts: () -> Unit,
@@ -271,61 +268,73 @@ private fun ChatsTab(
         onLoadConversations()
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        OutlinedTextField(
-            value = contactsState.searchQuery,
-            onValueChange = onSearchQueryChange,
-            placeholder = {
-                Text(
-                    text = "Search by username, name or phone…",
-                    color = Color(0xFF888888)
-                )
-            },
-            leadingIcon = {
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Glowing pill search bar
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(PillShape)
+                .background(HeartColors.GlassNavy)
+                .border(1.4.dp, HeartBrushes.cyanToPurpleBorder, PillShape)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Icon(
                     imageVector = Icons.Filled.Search,
                     contentDescription = "Search",
-                    tint = MetallicGold
+                    tint = HeartColors.TextWhite,
+                    modifier = Modifier.size(20.dp)
                 )
-            },
-            trailingIcon = {
-                IconButton(
-                    onClick = onSearch,
-                    enabled = !contactsState.isSearching
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Search,
-                        contentDescription = "Run search",
-                        tint = NeonGreen
+                Spacer(modifier = Modifier.width(10.dp))
+
+                Box(modifier = Modifier.weight(1f)) {
+                    if (contactsState.searchQuery.isEmpty()) {
+                        Text(
+                            text = "Search by username, name or phone...",
+                            color = HeartColors.TextSoftGrey,
+                            fontSize = 14.sp
+                        )
+                    }
+                    BasicTextField(
+                        value = contactsState.searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        singleLine = true,
+                        textStyle = TextStyle(
+                            color = HeartColors.TextWhite,
+                            fontSize = 14.sp
+                        ),
+                        cursorBrush = SolidColor(HeartColors.CyanGlow),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(24.dp),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-            modifier = Modifier.fillMaxWidth(),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                focusedContainerColor = SurfaceBlack,
-                unfocusedContainerColor = SurfaceBlack,
-                focusedBorderColor = MetallicGold,
-                unfocusedBorderColor = Color(0xFF333333),
-                cursorColor = MetallicGold
-            )
-        )
+
+                IconButton(
+                    onClick = onSearch,
+                    enabled = !contactsState.isSearching,
+                    modifier = Modifier.size(28.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.List,
+                        contentDescription = "Run search",
+                        tint = HeartColors.CyanGlow,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
 
         if (contactsState.errorMessage != null) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = contactsState.errorMessage,
-                color = ErrorRed,
-                fontSize = 13.sp
+                color = HeartColors.ErrorRed,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(horizontal = 6.dp)
             )
         }
 
@@ -333,19 +342,21 @@ private fun ChatsTab(
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = contactsState.successMessage,
-                color = NeonGreen,
-                fontSize = 13.sp
+                color = HeartColors.OnlineGreen,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(horizontal = 6.dp)
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Search loading
             if (contactsState.isSearching) {
                 item {
                     Box(
@@ -354,160 +365,215 @@ private fun ChatsTab(
                             .padding(16.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(color = NeonGreen)
+                        CircularProgressIndicator(color = HeartColors.ElectricBlue)
                     }
                 }
             }
 
+            // Search results
             if (contactsState.searchResults.isNotEmpty()) {
                 item {
-                    Text(
-                        text = "SEARCH RESULTS (tap a row to view profile)",
-                        color = MetallicGold,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.5.sp,
-                        modifier = Modifier.padding(vertical = 4.dp)
+                    HeartSectionHeader(
+                        title = "SEARCH RESULTS",
+                        actionText = "Tap to view profile"
                     )
                 }
 
                 items(contactsState.searchResults, key = { it.id }) { profile ->
                     val alreadyAdded = contactsState.contacts.any { it.id == profile.id }
-                    UserRow(
+                    ContactSearchGlassRow(
                         profile = profile,
-                        actionLabel = if (alreadyAdded) "ADDED" else "ADD",
-                        actionEnabled = !alreadyAdded,
-                        actionColor = NeonGreen,
-                        onAction = { onAddContact(profile) },
-                        onRowClick = { onOpenOtherProfile(profile) }
+                        alreadyAdded = alreadyAdded,
+                        onAdd = { onAddContact(profile) },
+                        onOpenProfile = { onOpenOtherProfile(profile) }
                     )
                 }
+
+                item { Spacer(modifier = Modifier.height(4.dp)) }
             }
 
-            if (conversationsState.conversations.isNotEmpty()) {
-                item {
-                    Text(
-                        text = "RECENT CHATS",
-                        color = MetallicGold,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.5.sp,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-                    )
-                }
+            // RECENT CHATS section (matches screenshot 1)
+            item {
+                HeartSectionHeader(
+                    title = "RECENT CHATS",
+                    actionText = "See all  →",
+                    onActionClick = { onLoadConversations() }
+                )
+            }
 
+            if (conversationsState.isLoading) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = HeartColors.ElectricBlue)
+                    }
+                }
+            } else if (conversationsState.conversations.isEmpty()) {
+                item {
+                    HeartGlassCard {
+                        Text(
+                            text = "No recent chats yet",
+                            color = HeartColors.TextSoftGrey,
+                            fontSize = 14.sp,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        )
+                    }
+                }
+            } else {
                 items(
                     conversationsState.conversations,
                     key = { it.conversationId }
                 ) { summary ->
-                    ConversationRow(
+                    ConversationGlassCard(
                         summary = summary,
                         onClick = { onOpenConversation(summary) }
                     )
                 }
             }
 
+            // MY CONTACTS section (matches screenshot 1 empty card)
             item {
-                Text(
-                    text = "MY CONTACTS",
-                    color = MetallicGold,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.5.sp,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-                )
+                Spacer(modifier = Modifier.height(4.dp))
+                HeartSectionHeader(title = "MY CONTACTS")
             }
 
-            when {
-                contactsState.isLoading -> {
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            contentAlignment = Alignment.Center
+            if (contactsState.isLoading) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = HeartColors.ElectricBlue)
+                    }
+                }
+            } else if (contactsState.contacts.isEmpty()) {
+                item {
+                    HeartGlassCard(
+                        contentPadding = 28
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            CircularProgressIndicator(color = NeonGreen)
+                            Box(
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .clip(CircleShape)
+                                    .background(HeartColors.GlassNavyLight)
+                                    .border(1.2.dp, HeartBrushes.cyanToPurpleBorder, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Person,
+                                    contentDescription = "No contacts",
+                                    tint = HeartColors.ElectricBlue,
+                                    modifier = Modifier.size(34.dp)
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(14.dp))
+
+                            Text(
+                                text = "No contacts yet",
+                                color = HeartColors.TextWhite,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            Text(
+                                text = "Search for a user above to add them.",
+                                color = HeartColors.TextSoftGrey,
+                                fontSize = 14.sp,
+                                textAlign = TextAlign.Center
+                            )
                         }
                     }
                 }
-
-                contactsState.contacts.isEmpty() -> {
-                    item {
-                        Text(
-                            text = "No contacts yet. Search for a user above to add them.",
-                            color = Color(0xFFAAAAAA),
-                            fontSize = 14.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(24.dp)
-                        )
-                    }
-                }
-
-                else -> {
-                    items(contactsState.contacts, key = { it.id }) { profile ->
-                        UserRow(
-                            profile = profile,
-                            actionLabel = "REMOVE",
-                            actionEnabled = true,
-                            actionColor = ErrorRed,
-                            onAction = { onRemoveContact(profile) },
-                            onRowClick = { onOpenChat(profile) }
-                        )
-                    }
+            } else {
+                items(contactsState.contacts, key = { it.id }) { profile ->
+                    ContactGlassRow(
+                        profile = profile,
+                        onOpenChat = { onOpenChat(profile) },
+                        onRemove = { onRemoveContact(profile) }
+                    )
                 }
             }
+
+            item { Spacer(modifier = Modifier.height(90.dp)) }
         }
     }
 }
 
 @Composable
-private fun ConversationRow(
+private fun ConversationGlassCard(
     summary: ConversationSummary,
     onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SurfaceBlack, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(20.dp))
+            .background(HeartBrushes.glassCardFill)
+            .border(1.4.dp, HeartBrushes.cyanToPurpleBorder, RoundedCornerShape(20.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(Color(0xFF1E1E1E)),
-            contentAlignment = Alignment.Center
-        ) {
-            if (!summary.otherAvatarUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = summary.otherAvatarUrl,
-                    contentDescription = "Avatar",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Text(
-                    text = summary.otherFullName
-                        .trim()
-                        .take(1)
-                        .uppercase()
-                        .ifBlank {
-                            summary.otherUsername
-                                .trim()
-                                .take(1)
-                                .uppercase()
-                                .ifBlank { "H" }
-                        },
-                    color = MetallicGold,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
+        // Avatar with glowing ring + online dot
+        Box(modifier = Modifier.size(56.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .clip(CircleShape)
+                    .background(HeartColors.CardSurface)
+                    .border(1.5.dp, HeartBrushes.cyanToPurpleBorder, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                if (!summary.otherAvatarUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = summary.otherAvatarUrl,
+                        contentDescription = "Avatar",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                    )
+                } else {
+                    Text(
+                        text = summary.otherFullName
+                            .trim()
+                            .take(1)
+                            .uppercase()
+                            .ifBlank {
+                                summary.otherUsername
+                                    .trim()
+                                    .take(1)
+                                    .uppercase()
+                                    .ifBlank { "H" }
+                            },
+                        color = HeartColors.CyanGlow,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp
+                    )
+                }
             }
+
+            Box(
+                modifier = Modifier
+                    .size(13.dp)
+                    .clip(CircleShape)
+                    .background(HeartColors.OnlineGreen)
+                    .border(2.dp, HeartColors.MidnightBlack, CircleShape)
+                    .align(Alignment.BottomEnd)
+            )
         }
 
         Spacer(modifier = Modifier.width(12.dp))
@@ -515,15 +581,16 @@ private fun ConversationRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = summary.otherFullName.ifBlank { "@${summary.otherUsername}" },
-                color = Color.White,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp,
+                color = HeartColors.TextWhite,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
                 text = summary.lastMessage ?: "Tap to start chatting",
-                color = Color(0xFFAAAAAA),
+                color = HeartColors.TextSoftGrey,
                 fontSize = 13.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -535,26 +602,317 @@ private fun ConversationRow(
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 text = formatShortTime(summary.lastMessageAt),
-                color = Color(0xFF888888),
+                color = HeartColors.TextSoftGrey,
                 fontSize = 11.sp
             )
             if (summary.unreadCount > 0L) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Box(
                     modifier = Modifier
-                        .background(NeonGreen, CircleShape)
-                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .background(HeartColors.ElectricBlue),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = summary.unreadCount.toString(),
-                        color = ObsidianBlack,
+                        color = HeartColors.TextWhite,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp
+                        fontSize = 12.sp
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ContactSearchGlassRow(
+    profile: UserProfile,
+    alreadyAdded: Boolean,
+    onAdd: () -> Unit,
+    onOpenProfile: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(HeartBrushes.glassCardFill)
+            .border(1.2.dp, HeartBrushes.cyanToPurpleBorder, RoundedCornerShape(18.dp))
+            .clickable(onClick = onOpenProfile)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(HeartColors.CardSurface)
+                .border(1.2.dp, HeartBrushes.cyanToPurpleBorder, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            if (!profile.avatarUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = profile.avatarUrl,
+                    contentDescription = "Avatar",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                )
+            } else {
+                Text(
+                    text = profile.fullName
+                        .trim()
+                        .take(1)
+                        .uppercase()
+                        .ifBlank { profile.username.take(1).uppercase().ifBlank { "H" } },
+                    color = HeartColors.CyanGlow,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = profile.fullName.ifBlank { "@${profile.username}" },
+                color = HeartColors.TextWhite,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp
+            )
+            Text(
+                text = "@${profile.username}",
+                color = HeartColors.TextSoftGrey,
+                fontSize = 13.sp
+            )
+        }
+
+        HeartGlowButton(
+            text = if (alreadyAdded) "ADDED" else "ADD",
+            onClick = onAdd,
+            enabled = !alreadyAdded,
+            filled = !alreadyAdded
+        )
+    }
+}
+
+@Composable
+private fun ContactGlassRow(
+    profile: UserProfile,
+    onOpenChat: () -> Unit,
+    onRemove: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(HeartBrushes.glassCardFill)
+            .border(1.2.dp, HeartBrushes.cyanToPurpleBorder, RoundedCornerShape(18.dp))
+            .clickable(onClick = onOpenChat)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .clip(CircleShape)
+                .background(HeartColors.CardSurface)
+                .border(1.2.dp, HeartBrushes.cyanToPurpleBorder, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            if (!profile.avatarUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = profile.avatarUrl,
+                    contentDescription = "Avatar",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                )
+            } else {
+                Text(
+                    text = profile.fullName
+                        .trim()
+                        .take(1)
+                        .uppercase()
+                        .ifBlank { profile.username.take(1).uppercase().ifBlank { "H" } },
+                    color = HeartColors.CyanGlow,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = profile.fullName.ifBlank { "@${profile.username}" },
+                color = HeartColors.TextWhite,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp
+            )
+            Text(
+                text = "@${profile.username}",
+                color = HeartColors.TextSoftGrey,
+                fontSize = 13.sp
+            )
+        }
+
+        Text(
+            text = "REMOVE",
+            color = HeartColors.ErrorRed,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .clip(PillShape)
+                .clickable(onClick = onRemove)
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+        )
+    }
+}
+
+@Composable
+private fun FeaturePlaceholderTab(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        HeartGlassCard(contentPadding = 24) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(68.dp)
+                        .clip(CircleShape)
+                        .background(HeartColors.GlassNavyLight)
+                        .border(1.5.dp, HeartBrushes.cyanToPurpleBorder, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = title,
+                        tint = HeartColors.ElectricBlue,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = title,
+                    color = HeartColors.TextWhite,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.5.sp
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = subtitle,
+                    color = HeartColors.TextSoftGrey,
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeartFloatingBottomBar(
+    selectedTab: Int,
+    onSelectTab: (Int) -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp, top = 6.dp)
+            .clip(PillShape)
+            .background(HeartColors.GlassNavy)
+            .border(1.6.dp, HeartBrushes.cyanToPurpleBorder, PillShape)
+            .padding(horizontal = 8.dp, vertical = 10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BottomBarItem(
+                label = "CHATS",
+                icon = Icons.Filled.Email,
+                selected = selectedTab == 0,
+                onClick = { onSelectTab(0) }
+            )
+            BottomBarItem(
+                label = "UPDATES",
+                icon = Icons.Filled.Refresh,
+                selected = selectedTab == 1,
+                onClick = { onSelectTab(1) }
+            )
+            BottomBarItem(
+                label = "COMMUNITIES",
+                icon = Icons.Filled.Face,
+                selected = selectedTab == 2,
+                onClick = { onSelectTab(2) }
+            )
+            BottomBarItem(
+                label = "CALLS",
+                icon = Icons.Filled.Call,
+                selected = selectedTab == 3,
+                onClick = { onSelectTab(3) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun BottomBarItem(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = if (selected) HeartColors.CyanGlow else HeartColors.TextSoftGrey,
+            modifier = Modifier.size(22.dp)
+        )
+        Spacer(modifier = Modifier.height(3.dp))
+        Text(
+            text = label,
+            color = if (selected) HeartColors.TextWhite else HeartColors.TextSoftGrey,
+            fontSize = 10.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+        )
+        Spacer(modifier = Modifier.height(3.dp))
+        Box(
+            modifier = Modifier
+                .width(if (selected) 22.dp else 0.dp)
+                .height(2.5.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(HeartBrushes.cyanToPurpleBorder)
+        )
     }
 }
 
@@ -568,117 +926,5 @@ private fun formatShortTime(isoTimestamp: String?): String {
         if (datePart == today) timePart else datePart
     } catch (_: Exception) {
         ""
-    }
-}
-
-@Composable
-private fun UserRow(
-    profile: UserProfile,
-    actionLabel: String,
-    actionEnabled: Boolean,
-    actionColor: Color,
-    onAction: () -> Unit,
-    onRowClick: (() -> Unit)? = null
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(SurfaceBlack, RoundedCornerShape(12.dp))
-            .let { base ->
-                if (onRowClick != null) base.clickable(onClick = onRowClick) else base
-            }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(Color(0xFF1E1E1E)),
-            contentAlignment = Alignment.Center
-        ) {
-            if (!profile.avatarUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = profile.avatarUrl,
-                    contentDescription = "Avatar",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Text(
-                    text = profile.fullName
-                        .trim()
-                        .take(1)
-                        .uppercase()
-                        .ifBlank {
-                            profile.username
-                                .trim()
-                                .take(1)
-                                .uppercase()
-                                .ifBlank { "H" }
-                        },
-                    color = MetallicGold,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = profile.fullName.ifBlank { "@${profile.username}" },
-                color = Color.White,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp
-            )
-            Text(
-                text = "@${profile.username}",
-                color = Color(0xFFAAAAAA),
-                fontSize = 13.sp
-            )
-        }
-
-        TextButton(
-            onClick = onAction,
-            enabled = actionEnabled
-        ) {
-            Text(
-                text = actionLabel,
-                color = if (actionEnabled) actionColor else Color(0xFF666666),
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp
-            )
-        }
-    }
-}
-
-@Composable
-private fun TabPlaceholder(
-    title: String,
-    subtitle: String
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = title,
-            color = MetallicGold,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 2.sp
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = subtitle,
-            color = Color(0xFFAAAAAA),
-            fontSize = 14.sp,
-            textAlign = TextAlign.Center
-        )
     }
 }
