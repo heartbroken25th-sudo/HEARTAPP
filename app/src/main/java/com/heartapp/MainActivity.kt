@@ -1,242 +1,121 @@
-package com.heartapp.messaging.presentation.main
+package com.heartapp.messaging
 
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Face
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import com.heartapp.messaging.models.ConversationSummary
-import com.heartapp.messaging.models.RemoteConfigData
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.heartapp.messaging.models.UserProfile
-import com.heartapp.messaging.presentation.chat.ConversationsUiState
-import com.heartapp.messaging.presentation.contacts.ContactsUiState
+import com.heartapp.messaging.presentation.auth.AuthScreen
+import com.heartapp.messaging.presentation.auth.AuthViewModel
+import com.heartapp.messaging.presentation.chat.ChatScreen
+import com.heartapp.messaging.presentation.chat.ChatViewModel
+import com.heartapp.messaging.presentation.chat.ConversationsViewModel
+import com.heartapp.messaging.presentation.contacts.ContactsViewModel
+import com.heartapp.messaging.presentation.main.MainScreen
+import com.heartapp.messaging.presentation.profile.OtherProfileScreen
+import com.heartapp.messaging.presentation.profile.OtherProfileViewModel
+import com.heartapp.messaging.presentation.profile.ProfileScreen
+import com.heartapp.messaging.presentation.profile.ProfileViewModel
+import com.heartapp.messaging.presentation.remoteconfig.AdminScreen
+import com.heartapp.messaging.presentation.remoteconfig.RemoteConfigViewModel
+import com.heartapp.messaging.repositories.ProfileRepository
+import com.heartapp.messaging.services.SupabaseClientProvider
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.handleDeeplinks
+import kotlinx.coroutines.launch
 
-private val ObsidianBlack = Color(0xFF000000)
-private val SurfaceBlack = Color(0xFF121212)
-private val MetallicGold = Color(0xFFFFD700)
-private val NeonGreen = Color(0xFF39FF14)
-private val ErrorRed = Color(0xFFFF5252)
+class MainActivity : ComponentActivity() {
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun MainScreen(
-    contactsState: ContactsUiState,
-    conversationsState: ConversationsUiState,
-    remoteConfig: RemoteConfigData = RemoteConfigData(),
-    isAdmin: Boolean = false,
-    onLoadContacts: () -> Unit,
-    onLoadConversations: () -> Unit,
-    onSearchQueryChange: (String) -> Unit,
-    onSearch: () -> Unit,
-    onAddContact: (UserProfile) -> Unit,
-    onRemoveContact: (UserProfile) -> Unit,
-    onOpenChat: (UserProfile) -> Unit,
-    onOpenConversation: (ConversationSummary) -> Unit,
-    onOpenOtherProfile: (UserProfile) -> Unit = {},
-    onOpenProfile: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenAdmin: () -> Unit = {}
-) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    private val presenceRepository = ProfileRepository()
+    private val deepLinkUsername = mutableStateOf<String?>(null)
 
-    Scaffold(
-        containerColor = ObsidianBlack,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = remoteConfig.appName.uppercase(),
-                        color = MetallicGold,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 4.sp
-                    )
-                },
-                actions = {
-                    IconButton(onClick = { selectedTab = 0 }) {
-                        Icon(
-                            imageVector = Icons.Filled.Search,
-                            contentDescription = "Search",
-                            tint = Color.White
-                        )
-                    }
-                    if (isAdmin) {
-                        IconButton(onClick = onOpenAdmin) {
-                            Icon(
-                                imageVector = Icons.Filled.Lock,
-                                contentDescription = "Admin Control Centre",
-                                tint = MetallicGold
-                            )
-                        }
-                    }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(
-                            imageVector = Icons.Filled.Settings,
-                            contentDescription = "Settings",
-                            tint = Color.White
-                        )
-                    }
-                    IconButton(onClick = onOpenProfile) {
-                        Icon(
-                            imageVector = Icons.Filled.Person,
-                            contentDescription = "Profile",
-                            tint = NeonGreen
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = ObsidianBlack
-                )
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        handleIncomingIntent(intent)
+        setContent {
+            HeartAppRoot(
+                deepLinkUsername = deepLinkUsername.value,
+                onDeepLinkConsumed = { deepLinkUsername.value = null }
             )
-        },
-        bottomBar = {
-            NavigationBar(containerColor = SurfaceBlack) {
-                NavigationBarItem(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    icon = { Icon(Icons.Filled.Email, contentDescription = "Chats") },
-                    label = { Text("CHATS") },
-                    colors = heartNavItemColors()
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    icon = { Icon(Icons.Filled.Refresh, contentDescription = "Updates") },
-                    label = { Text("UPDATES") },
-                    colors = heartNavItemColors()
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    icon = { Icon(Icons.Filled.Face, contentDescription = "Communities") },
-                    label = { Text("COMMUNITIES") },
-                    colors = heartNavItemColors()
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 3,
-                    onClick = { selectedTab = 3 },
-                    icon = { Icon(Icons.Filled.Call, contentDescription = "Calls") },
-                    label = { Text("CALLS") },
-                    colors = heartNavItemColors()
-                )
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        updatePresence(online = true)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        updatePresence(online = false)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun updatePresence(online: Boolean) {
+        val userId = SupabaseClientProvider.client.auth.currentUserOrNull()?.id ?: return
+        lifecycleScope.launch {
+            try {
+                presenceRepository.setOnlineStatus(userId, online)
+            } catch (_: Exception) {
             }
         }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(ObsidianBlack)
-                .padding(innerPadding)
-        ) {
-            if (remoteConfig.announcement.isNotBlank()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .background(Color(0xFF1E1A00), RoundedCornerShape(10.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                ) {
-                    Text(
-                        text = remoteConfig.announcement,
-                        color = MetallicGold,
-                        fontSize = 13.sp
-                    )
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+
+        when {
+            data.scheme == SupabaseClientProvider.AUTH_SCHEME &&
+                data.host == SupabaseClientProvider.AUTH_HOST -> {
+                lifecycleScope.launch {
+                    try {
+                        SupabaseClientProvider.client.auth.awaitInitialization()
+                        SupabaseClientProvider.client.handleDeeplinks(intent)
+                    } catch (_: Exception) {
+                    }
                 }
             }
 
-            Box(modifier = Modifier.weight(1f)) {
-                when (selectedTab) {
-                    0 -> ChatsTab(
-                        contactsState = contactsState,
-                        conversationsState = conversationsState,
-                        onLoadContacts = onLoadContacts,
-                        onLoadConversations = onLoadConversations,
-                        onSearchQueryChange = onSearchQueryChange,
-                        onSearch = onSearch,
-                        onAddContact = onAddContact,
-                        onRemoveContact = onRemoveContact,
-                        onOpenChat = onOpenChat,
-                        onOpenConversation = onOpenConversation,
-                        onOpenOtherProfile = onOpenOtherProfile
-                    )
-                    1 -> TabPlaceholder(
-                        title = "UPDATES",
-                        subtitle = if (remoteConfig.features.statusUpdates) {
-                            "Status updates will appear here in Stage 8."
-                        } else {
-                            "Status updates are currently disabled."
-                        }
-                    )
-                    2 -> TabPlaceholder(
-                        title = "COMMUNITIES",
-                        subtitle = if (remoteConfig.features.communities) {
-                            "Communities and Channels will appear here in Stage 10."
-                        } else {
-                            "Communities are currently disabled."
-                        }
-                    )
-                    3 -> TabPlaceholder(
-                        title = "CALLS",
-                        subtitle = if (remoteConfig.features.calls) {
-                            "Voice and video call history will appear here in Stage 9."
-                        } else {
-                            "Calls are currently disabled."
-                        }
-                    )
+            data.scheme == "heartapp" && data.host == "u" -> {
+                val username = data.lastPathSegment?.trim().orEmpty()
+                if (username.isNotBlank()) {
+                    deepLinkUsername.value = username
                 }
             }
         }
@@ -244,441 +123,320 @@ fun MainScreen(
 }
 
 @Composable
-private fun heartNavItemColors() = NavigationBarItemDefaults.colors(
-    selectedIconColor = ObsidianBlack,
-    selectedTextColor = MetallicGold,
-    indicatorColor = MetallicGold,
-    unselectedIconColor = Color(0xFFAAAAAA),
-    unselectedTextColor = Color(0xFFAAAAAA)
-)
-
-@Composable
-private fun ChatsTab(
-    contactsState: ContactsUiState,
-    conversationsState: ConversationsUiState,
-    onLoadContacts: () -> Unit,
-    onLoadConversations: () -> Unit,
-    onSearchQueryChange: (String) -> Unit,
-    onSearch: () -> Unit,
-    onAddContact: (UserProfile) -> Unit,
-    onRemoveContact: (UserProfile) -> Unit,
-    onOpenChat: (UserProfile) -> Unit,
-    onOpenConversation: (ConversationSummary) -> Unit,
-    onOpenOtherProfile: (UserProfile) -> Unit
+private fun HeartAppRoot(
+    deepLinkUsername: String? = null,
+    onDeepLinkConsumed: () -> Unit = {},
+    authViewModel: AuthViewModel = viewModel(),
+    profileViewModel: ProfileViewModel = viewModel(),
+    contactsViewModel: ContactsViewModel = viewModel(),
+    chatViewModel: ChatViewModel = viewModel(),
+    conversationsViewModel: ConversationsViewModel = viewModel(),
+    remoteConfigViewModel: RemoteConfigViewModel = viewModel(),
+    otherProfileViewModel: OtherProfileViewModel = viewModel()
 ) {
+    val authState by authViewModel.uiState.collectAsState()
+    val profileState by profileViewModel.uiState.collectAsState()
+    val contactsState by contactsViewModel.uiState.collectAsState()
+    val chatState by chatViewModel.uiState.collectAsState()
+    val conversationsState by conversationsViewModel.uiState.collectAsState()
+    val remoteConfigState by remoteConfigViewModel.uiState.collectAsState()
+    val otherProfileState by otherProfileViewModel.uiState.collectAsState()
+
+    var showProfile by rememberSaveable { mutableStateOf(false) }
+    var showAdmin by rememberSaveable { mutableStateOf(false) }
+    var bypassMaintenanceLogin by rememberSaveable { mutableStateOf(false) }
+    var chatPartner by remember { mutableStateOf<UserProfile?>(null) }
+    var otherUsernameToView by rememberSaveable { mutableStateOf<String?>(null) }
+
     LaunchedEffect(Unit) {
-        onLoadContacts()
-        onLoadConversations()
+        remoteConfigViewModel.initialize()
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        OutlinedTextField(
-            value = contactsState.searchQuery,
-            onValueChange = onSearchQueryChange,
-            placeholder = {
-                Text(
-                    text = "Search by username, name or phone…",
-                    color = Color(0xFF888888)
-                )
-            },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = "Search",
-                    tint = MetallicGold
-                )
-            },
-            trailingIcon = {
-                IconButton(
-                    onClick = onSearch,
-                    enabled = !contactsState.isSearching
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Search,
-                        contentDescription = "Run search",
-                        tint = NeonGreen
-                    )
-                }
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(24.dp),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-            modifier = Modifier.fillMaxWidth(),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                focusedContainerColor = SurfaceBlack,
-                unfocusedContainerColor = SurfaceBlack,
-                focusedBorderColor = MetallicGold,
-                unfocusedBorderColor = Color(0xFF333333),
-                cursorColor = MetallicGold
-            )
-        )
-
-        if (contactsState.errorMessage != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = contactsState.errorMessage,
-                color = ErrorRed,
-                fontSize = 13.sp
-            )
+    LaunchedEffect(deepLinkUsername) {
+        if (!deepLinkUsername.isNullOrBlank()) {
+            val clean = deepLinkUsername.trim().removePrefix("@")
+            otherUsernameToView = clean
+            otherProfileViewModel.loadByUsername(clean)
+            onDeepLinkConsumed()
         }
+    }
 
-        if (contactsState.successMessage != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = contactsState.successMessage,
-                color = NeonGreen,
-                fontSize = 13.sp
-            )
+    LaunchedEffect(authState.isSignedIn) {
+        remoteConfigViewModel.refreshAdminStatus()
+        if (authState.isSignedIn) {
+            remoteConfigViewModel.refreshConfig()
+        } else {
+            bypassMaintenanceLogin = false
+            otherUsernameToView = null
+            otherProfileViewModel.clear()
         }
+    }
 
-        Spacer(modifier = Modifier.height(12.dp))
+    val config = remoteConfigState.config
 
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (contactsState.isSearching) {
-                item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(color = NeonGreen)
-                    }
-                }
-            }
+    val openOtherProfile: (UserProfile) -> Unit = { profile ->
+        otherUsernameToView = profile.username
+        otherProfileViewModel.loadByUsername(profile.username)
+    }
 
-            if (contactsState.searchResults.isNotEmpty()) {
-                item {
-                    Text(
-                        text = "SEARCH RESULTS (tap a row to view profile)",
-                        color = MetallicGold,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.5.sp,
-                        modifier = Modifier.padding(vertical = 4.dp)
-                    )
-                }
+    when {
+        authState.isLoading || !remoteConfigState.isInitialized -> SplashLoadingScreen()
 
-                items(contactsState.searchResults, key = { it.id }) { profile ->
-                    val alreadyAdded = contactsState.contacts.any { it.id == profile.id }
-                    UserRow(
-                        profile = profile,
-                        actionLabel = if (alreadyAdded) "ADDED" else "ADD",
-                        actionEnabled = !alreadyAdded,
-                        actionColor = NeonGreen,
-                        onAction = { onAddContact(profile) },
-                        onRowClick = { onOpenOtherProfile(profile) }
-                    )
-                }
-            }
-
-            if (conversationsState.conversations.isNotEmpty()) {
-                item {
-                    Text(
-                        text = "RECENT CHATS",
-                        color = MetallicGold,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.5.sp,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-                    )
-                }
-
-                items(
-                    conversationsState.conversations,
-                    key = { it.conversationId }
-                ) { summary ->
-                    ConversationRow(
-                        summary = summary,
-                        onClick = { onOpenConversation(summary) }
-                    )
-                }
-            }
-
-            item {
-                Text(
-                    text = "MY CONTACTS",
-                    color = MetallicGold,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.5.sp,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+        config.maintenanceMode && !remoteConfigState.isAdmin -> {
+            if (!authState.isSignedIn && bypassMaintenanceLogin) {
+                AuthScreen(
+                    state = authState,
+                    registrationEnabled = config.registrationEnabled,
+                    appName = config.appName,
+                    onFullNameChange = authViewModel::onFullNameChange,
+                    onUsernameChange = authViewModel::onUsernameChange,
+                    onEmailChange = authViewModel::onEmailChange,
+                    onPhoneChange = authViewModel::onPhoneChange,
+                    onPhoneCountryChange = authViewModel::onPhoneCountryChange,
+                    onPasswordChange = authViewModel::onPasswordChange,
+                    onSwitchMode = authViewModel::switchMode,
+                    onSubmit = authViewModel::submit,
+                    onResendVerification = authViewModel::resendVerification
                 )
-            }
-
-            when {
-                contactsState.isLoading -> {
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(color = NeonGreen)
+            } else {
+                MaintenanceScreen(
+                    message = config.maintenanceMessage,
+                    appName = config.appName,
+                    isSignedIn = authState.isSignedIn,
+                    isRefreshing = remoteConfigState.isRefreshing,
+                    onRetry = { remoteConfigViewModel.refreshConfig() },
+                    onAdminLogin = {
+                        if (authState.isSignedIn) {
+                            authViewModel.signOut()
                         }
+                        bypassMaintenanceLogin = true
+                    },
+                    onSignOut = {
+                        bypassMaintenanceLogin = false
+                        authViewModel.signOut()
                     }
-                }
+                )
+            }
+        }
 
-                contactsState.contacts.isEmpty() -> {
-                    item {
-                        Text(
-                            text = "No contacts yet. Search for a user above to add them.",
-                            color = Color(0xFFAAAAAA),
-                            fontSize = 14.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(24.dp)
+        authState.isSignedIn -> {
+            when {
+                showAdmin && remoteConfigState.isAdmin -> AdminScreen(
+                    state = remoteConfigState,
+                    onPublish = remoteConfigViewModel::publishConfig,
+                    onRollback = remoteConfigViewModel::rollbackToVersion,
+                    onLoadHistory = remoteConfigViewModel::loadHistory,
+                    onRefresh = remoteConfigViewModel::refreshConfig,
+                    onClearMessages = remoteConfigViewModel::clearMessages,
+                    onBack = { showAdmin = false }
+                )
+
+                showProfile -> ProfileScreen(
+                    state = profileState,
+                    onLoadProfile = profileViewModel::loadProfile,
+                    onFullNameChange = profileViewModel::onFullNameChange,
+                    onUsernameChange = profileViewModel::onUsernameChange,
+                    onAboutChange = profileViewModel::onAboutChange,
+                    onPhoneChange = profileViewModel::onPhoneChange,
+                    onPhoneCountryChange = profileViewModel::onPhoneCountryChange,
+                    onUpdatePrivacy = profileViewModel::updatePrivacy,
+                    onSave = profileViewModel::saveProfile,
+                    onResetFields = profileViewModel::resetEditFields,
+                    onAvatarPicked = profileViewModel::uploadAvatar,
+                    onSignOut = {
+                        showProfile = false
+                        chatViewModel.closeChat()
+                        chatPartner = null
+                        otherUsernameToView = null
+                        otherProfileViewModel.clear()
+                        contactsViewModel.reset()
+                        conversationsViewModel.reset()
+                        authViewModel.signOut()
+                    },
+                    onBack = { showProfile = false }
+                )
+
+                otherUsernameToView != null -> OtherProfileScreen(
+                    state = otherProfileState,
+                    onMessage = { profile ->
+                        chatViewModel.openChat(profile)
+                        chatPartner = profile
+                        otherUsernameToView = null
+                        otherProfileViewModel.clear()
+                    },
+                    onBack = {
+                        otherUsernameToView = null
+                        otherProfileViewModel.clear()
+                    }
+                )
+
+                chatPartner != null -> ChatScreen(
+                    state = chatState,
+                    mediaEnabled = config.features.mediaMessages,
+                    onOpenOtherProfile = openOtherProfile,
+                    onInputChange = chatViewModel::onInputChange,
+                    onSend = chatViewModel::sendMessage,
+                    onImagePicked = chatViewModel::sendImage,
+                    onBack = {
+                        chatViewModel.closeChat()
+                        chatPartner = null
+                        conversationsViewModel.loadConversations()
+                    }
+                )
+
+                else -> MainScreen(
+                    contactsState = contactsState,
+                    conversationsState = conversationsState,
+                    remoteConfig = config,
+                    isAdmin = remoteConfigState.isAdmin,
+                    onLoadContacts = contactsViewModel::loadContacts,
+                    onLoadConversations = conversationsViewModel::loadConversations,
+                    onSearchQueryChange = contactsViewModel::onSearchQueryChange,
+                    onSearch = contactsViewModel::searchUsers,
+                    onAddContact = contactsViewModel::addContact,
+                    onRemoveContact = contactsViewModel::removeContact,
+                    onOpenChat = { profile ->
+                        chatViewModel.openChat(profile)
+                        chatPartner = profile
+                    },
+                    onOpenConversation = { summary ->
+                        val profile = UserProfile(
+                            id = summary.otherUserId,
+                            username = summary.otherUsername,
+                            fullName = summary.otherFullName,
+                            avatarUrl = summary.otherAvatarUrl
                         )
-                    }
-                }
-
-                else -> {
-                    items(contactsState.contacts, key = { it.id }) { profile ->
-                        UserRow(
-                            profile = profile,
-                            actionLabel = "REMOVE",
-                            actionEnabled = true,
-                            actionColor = ErrorRed,
-                            onAction = { onRemoveContact(profile) },
-                            onRowClick = { onOpenChat(profile) }
-                        )
-                    }
-                }
+                        chatViewModel.openChat(profile)
+                        chatPartner = profile
+                    },
+                    onOpenOtherProfile = openOtherProfile,
+                    onOpenProfile = { showProfile = true },
+                    onOpenSettings = { showProfile = true },
+                    onOpenAdmin = { showAdmin = true }
+                )
             }
         }
+
+        else -> AuthScreen(
+            state = authState,
+            registrationEnabled = config.registrationEnabled,
+            appName = config.appName,
+            onFullNameChange = authViewModel::onFullNameChange,
+            onUsernameChange = authViewModel::onUsernameChange,
+            onEmailChange = authViewModel::onEmailChange,
+            onPhoneChange = authViewModel::onPhoneChange,
+            onPhoneCountryChange = authViewModel::onPhoneCountryChange,
+            onPasswordChange = authViewModel::onPasswordChange,
+            onSwitchMode = authViewModel::switchMode,
+            onSubmit = authViewModel::submit,
+            onResendVerification = authViewModel::resendVerification
+        )
     }
 }
 
 @Composable
-private fun ConversationRow(
-    summary: ConversationSummary,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(SurfaceBlack, RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(Color(0xFF1E1E1E)),
-            contentAlignment = Alignment.Center
-        ) {
-            if (!summary.otherAvatarUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = summary.otherAvatarUrl,
-                    contentDescription = "Avatar",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Text(
-                    text = summary.otherFullName
-                        .trim()
-                        .take(1)
-                        .uppercase()
-                        .ifBlank {
-                            summary.otherUsername
-                                .trim()
-                                .take(1)
-                                .uppercase()
-                                .ifBlank { "H" }
-                        },
-                    color = MetallicGold,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = summary.otherFullName.ifBlank { "@${summary.otherUsername}" },
-                color = Color.White,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = summary.lastMessage ?: "Tap to start chatting",
-                color = Color(0xFFAAAAAA),
-                fontSize = 13.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        Column(horizontalAlignment = Alignment.End) {
-            Text(
-                text = formatShortTime(summary.lastMessageAt),
-                color = Color(0xFF888888),
-                fontSize = 11.sp
-            )
-            if (summary.unreadCount > 0L) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Box(
-                    modifier = Modifier
-                        .background(NeonGreen, CircleShape)
-                        .padding(horizontal = 7.dp, vertical = 2.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = summary.unreadCount.toString(),
-                        color = ObsidianBlack,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp
-                    )
-                }
-            }
-        }
-    }
-}
-
-private fun formatShortTime(isoTimestamp: String?): String {
-    if (isoTimestamp == null) return ""
-    return try {
-        val datePart = isoTimestamp.substringBefore("T")
-        val timePart = isoTimestamp.substringAfter("T").take(5)
-        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
-            .format(java.util.Date())
-        if (datePart == today) timePart else datePart
-    } catch (_: Exception) {
-        ""
-    }
-}
-
-@Composable
-private fun UserRow(
-    profile: UserProfile,
-    actionLabel: String,
-    actionEnabled: Boolean,
-    actionColor: Color,
-    onAction: () -> Unit,
-    onRowClick: (() -> Unit)? = null
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(SurfaceBlack, RoundedCornerShape(12.dp))
-            .let { base ->
-                if (onRowClick != null) base.clickable(onClick = onRowClick) else base
-            }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(Color(0xFF1E1E1E)),
-            contentAlignment = Alignment.Center
-        ) {
-            if (!profile.avatarUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = profile.avatarUrl,
-                    contentDescription = "Avatar",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Text(
-                    text = profile.fullName
-                        .trim()
-                        .take(1)
-                        .uppercase()
-                        .ifBlank {
-                            profile.username
-                                .trim()
-                                .take(1)
-                                .uppercase()
-                                .ifBlank { "H" }
-                        },
-                    color = MetallicGold,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = profile.fullName.ifBlank { "@${profile.username}" },
-                color = Color.White,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp
-            )
-            Text(
-                text = "@${profile.username}",
-                color = Color(0xFFAAAAAA),
-                fontSize = 13.sp
-            )
-        }
-
-        TextButton(
-            onClick = onAction,
-            enabled = actionEnabled
-        ) {
-            Text(
-                text = actionLabel,
-                color = if (actionEnabled) actionColor else Color(0xFF666666),
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp
-            )
-        }
-    }
-}
-
-@Composable
-private fun TabPlaceholder(
-    title: String,
-    subtitle: String
-) {
-    Column(
+private fun SplashLoadingScreen() {
+    val backgroundBrush = Brush.verticalGradient(
+        colors = listOf(Color(0xFF000000), Color(0xFF0A0A0A), Color(0xFF000000))
+    )
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .background(backgroundBrush),
+        contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = title,
-            color = MetallicGold,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 2.sp
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = subtitle,
-            color = Color(0xFFAAAAAA),
-            fontSize = 14.sp,
-            textAlign = TextAlign.Center
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = "HEARTAPP",
+                color = Color(0xFFFFD700),
+                fontSize = 40.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 6.sp
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            CircularProgressIndicator(color = Color(0xFF39FF14))
+        }
+    }
+}
+
+@Composable
+private fun MaintenanceScreen(
+    message: String,
+    appName: String,
+    isSignedIn: Boolean,
+    isRefreshing: Boolean,
+    onRetry: () -> Unit,
+    onAdminLogin: () -> Unit,
+    onSignOut: () -> Unit
+) {
+    val backgroundBrush = Brush.verticalGradient(
+        colors = listOf(Color(0xFF000000), Color(0xFF0A0A0A), Color(0xFF000000))
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(backgroundBrush)
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = appName.uppercase(),
+                color = Color(0xFFFFD700),
+                fontSize = 34.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 6.sp
+            )
+            Text(
+                text = "Maintenance Mode",
+                color = Color(0xFFFF5252),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 12.dp)
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = message,
+                color = Color(0xFFCCCCCC),
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Button(
+                onClick = onRetry,
+                enabled = !isRefreshing,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFFFD700),
+                    contentColor = Color.Black
+                )
+            ) {
+                if (isRefreshing) {
+                    CircularProgressIndicator(
+                        color = Color.Black,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.height(20.dp)
+                    )
+                } else {
+                    Text("RETRY", fontWeight = FontWeight.Bold)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            if (isSignedIn) {
+                TextButton(onClick = onSignOut) {
+                    Text("Sign out", color = Color(0xFFFF5252))
+                }
+            } else {
+                TextButton(onClick = onAdminLogin) {
+                    Text("Admin sign in", color = Color(0xFF39FF14))
+                }
+            }
+        }
     }
 }
