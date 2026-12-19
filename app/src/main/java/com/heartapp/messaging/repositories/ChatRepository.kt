@@ -4,6 +4,8 @@ import com.heartapp.messaging.models.ChatOperationResult
 import com.heartapp.messaging.models.Conversation
 import com.heartapp.messaging.models.ConversationSummary
 import com.heartapp.messaging.models.Message
+import com.heartapp.messaging.models.OwnerChatRow
+import com.heartapp.messaging.models.UserProfile
 import com.heartapp.messaging.services.SupabaseClientProvider
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
@@ -32,6 +34,21 @@ class ChatRepository {
     private val postgrest get() = SupabaseClientProvider.client.postgrest
     private val realtime get() = SupabaseClientProvider.client.realtime
     private val storage get() = SupabaseClientProvider.client.storage
+
+    suspend fun chatWithOwner(): UserProfile? {
+        return try {
+            val rows = postgrest.rpc("chat_with_owner").decodeList<OwnerChatRow>()
+            val row = rows.firstOrNull() ?: return null
+            UserProfile(
+                id = row.ownerId,
+                username = row.ownerUsername,
+                fullName = row.ownerFullName,
+                avatarUrl = row.ownerAvatarUrl
+            )
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     suspend fun getMyConversations(): List<ConversationSummary> {
         return try {
@@ -129,6 +146,9 @@ class ChatRepository {
             val contentType = when (extension.lowercase()) {
                 "png" -> ContentType.Image.PNG
                 "webp" -> ContentType("image", "webp")
+                "m4a" -> ContentType("audio", "mp4")
+                "mp3" -> ContentType("audio", "mpeg")
+                "aac" -> ContentType("audio", "aac")
                 else -> ContentType.Image.JPEG
             }
 
