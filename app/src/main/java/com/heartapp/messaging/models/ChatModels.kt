@@ -39,6 +39,15 @@ data class Message(
     @SerialName("read_at") val readAt: String? = null
 )
 
+@Serializable
+data class OwnerChatRow(
+    @SerialName("owner_id") val ownerId: String,
+    @SerialName("owner_username") val ownerUsername: String,
+    @SerialName("owner_full_name") val ownerFullName: String = "",
+    @SerialName("owner_avatar_url") val ownerAvatarUrl: String? = null,
+    @SerialName("conversation_id") val conversationId: String? = null
+)
+
 sealed class ChatOperationResult {
     data class Success(val message: String) : ChatOperationResult()
     data class Error(val message: String) : ChatOperationResult()
