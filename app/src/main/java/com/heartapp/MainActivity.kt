@@ -2,7 +2,6 @@ package com.heartapp.messaging
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -40,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.heartapp.messaging.models.UserProfile
@@ -56,6 +56,7 @@ import com.heartapp.messaging.presentation.profile.ProfileScreen
 import com.heartapp.messaging.presentation.profile.ProfileViewModel
 import com.heartapp.messaging.presentation.remoteconfig.AdminScreen
 import com.heartapp.messaging.presentation.remoteconfig.RemoteConfigViewModel
+import com.heartapp.messaging.presentation.security.BiometricLockScreen
 import com.heartapp.messaging.presentation.settings.SettingsScreen
 import com.heartapp.messaging.presentation.settings.SettingsViewModel
 import com.heartapp.messaging.presentation.theme.HeartBackground
@@ -64,24 +65,46 @@ import com.heartapp.messaging.presentation.theme.HeartColors
 import com.heartapp.messaging.presentation.theme.HeartGlassCard
 import com.heartapp.messaging.presentation.theme.HeartGlowButton
 import com.heartapp.messaging.repositories.ProfileRepository
+import com.heartapp.messaging.services.AppSettingsCache
 import com.heartapp.messaging.services.SupabaseClientProvider
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.handleDeeplinks
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
+    private lateinit var settingsCache: AppSettingsCache
     private val presenceRepository = ProfileRepository()
     private val deepLinkUsername = mutableStateOf<String?>(null)
+    private val lockedState = mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        settingsCache = AppSettingsCache(this)
+        if (settingsCache.biometricLockEnabled) {
+            lockedState.value = true
+        }
         handleIncomingIntent(intent)
         setContent {
-            HeartAppRoot(
-                deepLinkUsername = deepLinkUsername.value,
-                onDeepLinkConsumed = { deepLinkUsername.value = null }
-            )
+            Box(modifier = Modifier.fillMaxSize()) {
+                HeartAppRoot(
+                    deepLinkUsername = deepLinkUsername.value,
+                    onDeepLinkConsumed = { deepLinkUsername.value = null }
+                )
+                if (lockedState.value) {
+                    BackHandler {
+                        // Consume back while locked so the app doesn't close
+                    }
+                    BiometricLockScreen(
+                        appName = "HEARTAPP",
+                        onAuthenticated = { lockedState.value = false },
+                        onDisableLock = {
+                            settingsCache.biometricLockEnabled = false
+                            lockedState.value = false
+                        }
+                    )
+                }
+            }
         }
     }
 
@@ -92,6 +115,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        if (settingsCache.biometricLockEnabled) {
+            lockedState.value = true
+        }
         updatePresence(online = false)
     }
 
