@@ -41,8 +41,8 @@ class ChatRepository {
             val row = rows.firstOrNull() ?: return null
             UserProfile(
                 id = row.ownerId,
-                username = row.ownerUsername,
-                fullName = row.ownerFullName,
+                username = row.ownerUsername?.takeIf { it.isNotBlank() } ?: "heartapp_owner",
+                fullName = row.ownerFullName?.takeIf { it.isNotBlank() } ?: "HEARTAPP Owner",
                 avatarUrl = row.ownerAvatarUrl
             )
         } catch (_: Exception) {
