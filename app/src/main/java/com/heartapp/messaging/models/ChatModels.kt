@@ -42,8 +42,8 @@ data class Message(
 @Serializable
 data class OwnerChatRow(
     @SerialName("owner_id") val ownerId: String,
-    @SerialName("owner_username") val ownerUsername: String,
-    @SerialName("owner_full_name") val ownerFullName: String = "",
+    @SerialName("owner_username") val ownerUsername: String? = null,
+    @SerialName("owner_full_name") val ownerFullName: String? = null,
     @SerialName("owner_avatar_url") val ownerAvatarUrl: String? = null,
     @SerialName("conversation_id") val conversationId: String? = null
 )
